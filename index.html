@@ -1246,13 +1246,9 @@ function cardHTML(h){
       '<div class="qty"><input class="qin" type="text" inputmode="'+(t.int?'numeric':'decimal')+'" autocomplete="off" placeholder="수량" data-h="'+h+'" data-t="'+t.k+'" aria-label="'+h+'동 '+t.label+' 수량">'+
       '<button type="button" class="sign" data-sign aria-pressed="false" aria-label="'+h+'동 '+t.label+' 더하기/빼기 전환">+</button></div></div>'+ftb;
   }).join('');
-  var pair=function(arr,cls,ic,unit,nm){return '<div class="tp"><span class="ico i-'+ic+'" aria-hidden="true"></span>'+arr.map(function(x){
-    return '<input class="'+cls+'" type="text" inputmode="decimal" autocomplete="off" data-h="'+h+'" data-f="'+x.f+'" placeholder="'+x.label+'" aria-label="'+h+'동 '+x.label+' '+nm+' '+unit+'">';
-  }).join('<i>/</i>')+'</div>';};
-  var temps=pair(FIELDS,'tin','temp','℃','온도'),hums=pair(HFIELDS,'hin','humi','%','습도');
+  /* 온습도는 입력하지 않는다: 라즈베리파이가 보낸 값이 기록 탭에만 저장·표시된다 */
   return '<section class="house" data-h="'+h+'" style="--hc:var(--s'+h+')"><div class="house-head"><div><h3><span class="hn">'+h+'<small>동</small></span></h3></div>'+
     '<div class="house-now"><b data-now>0</b>'+IC('duck',24)+'남은 수 · 입식 <span data-init>0</span></div></div>'+rows+
-    '<div class="temps one">'+temps+hums+'</div>'+
     '<div class="smart" data-smart hidden></div>'+
     '<div class="mvline" data-mvl></div>'+
     '<div class="works"><label class="ck"><input type="checkbox" data-h="'+h+'" data-f="rot" aria-label="'+h+'동 로터리 작업"><span class="ico i-tractor" aria-hidden="true"></span>로터리</label>'+
@@ -1416,7 +1412,7 @@ function refreshInput(){
     var fs=card.querySelector('[data-ftsum]');
     if(fs){var cf=CUMF[h];fs.textContent='누계  '+FT.map(function(f){return f.label+' '+fmtN(cf[f.k]);}).join(' · ')+(cf.none?' · 미지정 '+fmtN(cf.none):'')+' · 합 '+fmtN(tot.feed)+' kg';}
     var dd=dayDoc(S.cid,S.date,h)||{};
-    ALLF.forEach(function(x){var inp=card.querySelector('[data-f="'+x.f+'"]');setVal(inp,dd[x.f]);if(inp){var lv=thv(dd,x.f);inp.placeholder=(!isNum(dd[x.f])&&lv!=null)?fmtT(lv):x.label;}});
+    ALLF.forEach(function(x){var inp=card.querySelector('[data-f="'+x.f+'"]');if(!inp)return;setVal(inp,dd[x.f]);if(inp){var lv=thv(dd,x.f);inp.placeholder=(!isNum(dd[x.f])&&lv!=null)?fmtT(lv):x.label;}});
     var ckR=card.querySelector('input[data-f="rot"]'),ckH=card.querySelector('input[data-f="hk"]'),kg=card.querySelector('input[data-f="hkg"]');
     if(ckR)ckR.checked=dd.rot===true;
     var mvl=card.querySelector('[data-mvl]');if(mvl){var md=MVD[h];
