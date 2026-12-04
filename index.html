@@ -738,7 +738,9 @@ function mvDates(){var o={};S.days.forEach(function(dd){if(dd&&dd.mv===true&&dd.
 function docOf(c,hs){
   var init=0;hs.forEach(function(h){init+=headsOf(c,h);});
   if(hs.length>=HOUSES.length&&Number(c.total)>0)return Number(c.total);
-  if(c.docHeads){var dsum=0;hs.forEach(function(h){dsum+=Number(c.docHeads[h])||0;});if(dsum>0)return dsum;}
+  if(c.docHeads){var dsum=0,dall=0;HOUSES.forEach(function(h){var v=Number(c.docHeads[h])||0;dall+=v;if(hs.indexOf(h)>=0)dsum+=v;});
+    /* 동별 칸에는 추가 물량이 들어 있으므로 서류 마릿수 비율로 줄인다 */
+    if(dsum>0)return (Number(c.total)>0&&dall>0)?dsum*Number(c.total)/dall:dsum;}
   var r=Number(c.serviceRate);if(!(r>=0))r=SERVICE;
   return init/(1+r);
 }
@@ -1812,7 +1814,7 @@ function renderHome(){
       '<section class="card" id="homeForm"><button type="button" class="foldhead" data-act="form-toggle" aria-expanded="false"><h2 id="formTitle">'+IC('duck')+'새 입식 등록</h2><span class="caret" aria-hidden="true">▾</span></button><div id="formBody" class="foldbody" hidden>'+
       '<div class="nrow2"><label class="nfield">입식일<span class="dpick" style="height:48px;font-size:17px;flex:none;width:100%"><span id="nDateTxt">–</span><input type="date" id="nDate"></span></label>'+
       '<label class="nfield">총 마릿수<input type="text" id="nTotal" inputmode="numeric" autocomplete="off" placeholder="모르면 비워 두기"></label></div>'+
-      '<div id="nAllocBox" hidden><label class="nfield" style="margin-top:8px">추가 물량 <span class="hint">· 서비스 2% 외에 더 들어온 수, 없으면 비워 두기</span><input type="text" id="nExtra" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="추가 물량"></label><div class="memo-label" style="margin:10px 0 4px">동별 배정 <span class="hint">· 서비스 제외, 평수대로 나눈 값, 고쳐서 확정</span></div><div class="halloc">'+[1,2,3,4,5].map(function(h){return '<label>'+h+'동<input type="text" class="nha" inputmode="numeric" autocomplete="off" data-h="'+h+'" aria-label="'+h+'동 입식 마릿수"></label>';}).join('')+'</div><div class="hsum hint" id="nPrev" aria-live="polite"></div></div>'+'<label class="nfield">비고(메모)<textarea class="nnote" id="nNote" maxlength="500" placeholder="예: 입식 업체, 사료 회사, 특이사항"></textarea></label>'+
+      '<div id="nAllocBox" hidden><label class="nfield" style="margin-top:8px">추가 물량 <span class="hint">· 서류 외에 더 들어온 수(2%는 여기에도 붙음), 없으면 비워 두기</span><input type="text" id="nExtra" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="추가 물량"></label><div class="memo-label" style="margin:10px 0 4px">동별 배정 <span class="hint">· 서비스 제외, 평수대로 나눈 값, 고쳐서 확정</span></div><div class="halloc">'+[1,2,3,4,5].map(function(h){return '<label>'+h+'동<input type="text" class="nha" inputmode="numeric" autocomplete="off" data-h="'+h+'" aria-label="'+h+'동 입식 마릿수"></label>';}).join('')+'</div><div class="hsum hint" id="nPrev" aria-live="polite"></div></div>'+'<label class="nfield">비고(메모)<textarea class="nnote" id="nNote" maxlength="500" placeholder="예: 입식 업체, 사료 회사, 특이사항"></textarea></label>'+
       '<div id="nTermsBox"'+(isOwner()?'':' hidden')+'>'+
       '<div class="memo-label" style="margin:10px 0 0">정산 단가 <span class="hint">(선택 · 정산 탭에 자동 적용, 나중에 고칠 수 있음)</span></div>'+
       nrow('생체 단가','nLive','원/kg')+nrow('병아리 단가','nChick','원/마리')+nrow('전기·크럼블 사료 단가','nFeed','원/kg')+nrow('후기 사료 단가','nFeedLate','원/kg')+nrow('친환경 보조금','nEco','원/마리')+nrow('그 밖의 보조금(직접)','nOther','원/마리')+
@@ -1883,7 +1885,8 @@ function updatePrev(reset){
   var box=$('nAllocBox');if(!box)return;
   var t=parseTotal(),ok=isFinite(t)&&t>=100;
   box.hidden=!ok;if(!ok){fillHeads(null);S.nAllocT=null;return;}
-  if(reset!==false&&S.nAllocT!==t){fillHeads(splitBy(t,AREAS));S.nAllocT=t;}
+  var ex=readExtra();if(!isFinite(ex))ex=0;var key=t+'|'+ex;
+  if(reset!==false&&S.nAllocT!==key){fillHeads(splitBy(t+ex,AREAS));S.nAllocT=key;}
   hsumRefresh();
 }
 /* 수정 화면에 보일 동별 서류 마릿수: 저장된 값(docHeads)이 있으면 그것, 없으면 사육 마릿수 ÷ 1.02 */
@@ -1891,19 +1894,19 @@ function docHeadsOf(c){
   if(c.docHeads)return HOUSES.map(function(h){return Number(c.docHeads[h])||0;});
   var hv=HOUSES.map(function(h){return headsOf(c,h);});
   var r=Number(c.serviceRate);if(!(r>=0))r=SERVICE;
-  var tg=Number(c.total)>0?Number(c.total):Math.round((hv.reduce(function(a,b){return a+b;},0)-(Number(c.extra)||0))/(1+r));
+  var tg=Number(c.total)>0?Number(c.total)+(Number(c.extra)||0):Math.round(hv.reduce(function(a,b){return a+b;},0)/(1+r));
   return splitBy(tg,hv);
 }
 function readExtra(){var el=$('nExtra');var v=el?String(el.value).replace(/[,\s]/g,''):'';var n=v===''?0:Number(v);return (isFinite(n)&&n>=0&&Math.round(n)===n)?n:NaN;}
 function hsumRefresh(){
   var el=$('nPrev');if(!el)return;
   var t=parseTotal();if(!isFinite(t)||t<100){el.innerHTML='';return;}
-  var r=readHeads();
+  var r=readHeads(),ex=readExtra();
   if(r.bad){el.innerHTML='<b style="color:var(--bad,#c0392b)">동별 칸에는 0 이상의 정수만 넣으세요</b>';return;}
-  var d=r.sum-t;
-  el.innerHTML='배정 합계 <b>'+fmt(r.sum)+'</b> / 총 <b>'+fmt(t)+'</b>'+(d===0?' '+EM('✅'):' <b style="color:var(--bad,#c0392b)">· 차이 '+(d>0?'+':'')+fmt(d)+'</b>')+
-    (function(){var ex=readExtra();if(!isFinite(ex))return '<br><b style="color:var(--bad,#c0392b)">추가 물량은 0 이상의 정수만 넣으세요</b>';
-      return '<br>등록하면 서비스 2%'+(ex>0?' + 추가 '+fmt(ex):'')+' 더해 <b>'+fmt(Math.round(r.sum*(1+SERVICE))+ex)+'</b>수로 사육 마릿수 적용';})();
+  if(!isFinite(ex)){el.innerHTML='<b style="color:var(--bad,#c0392b)">추가 물량은 0 이상의 정수만 넣으세요</b>';return;}
+  var tg=t+ex,d=r.sum-tg;
+  el.innerHTML='배정 합계 <b>'+fmt(r.sum)+'</b> / '+(ex>0?'총 '+fmt(t)+' + 추가 '+fmt(ex)+' = ':'총 ')+'<b>'+fmt(tg)+'</b>'+(d===0?' '+EM('✅'):' <b style="color:var(--bad,#c0392b)">· 차이 '+(d>0?'+':'')+fmt(d)+'</b>')+
+    '<br>등록하면 서비스 2% 더해 <b>'+fmt(Math.round(r.sum*(1+SERVICE)))+'</b>수로 사육 마릿수 적용'+(ex>0?' · 성적은 서류 '+fmt(t)+'수 기준':'');
 }
 function cancelEdit(){
   S.editId=null;
@@ -1921,7 +1924,7 @@ function startEdit(cid){
   $('nSave').innerHTML=EM('💾')+'수정 저장';$('nCancel').hidden=false;
   $('nHint').textContent='총 마릿수를 바꾸면 동별 칸이 평수대로 다시 채워집니다. 동별 칸을 고친 값이 최종 배정되며, 이미 입력한 도태·폐사·사료 기록은 그대로 유지됩니다.';
   $('nDate').value=c.stockDate;nDateTxt();$('nTotal').value=Number(c.total)>0?String(c.total):'';$('nNote').value=c.note||'';$('nErr').hidden=true;
-  S.nAllocT=Number(c.total)>0?Number(c.total):null;fillHeads(docHeadsOf(c));if($('nExtra'))$('nExtra').value=Number(c.extra)>0?String(c.extra):'';updatePrev(false);
+  S.nAllocT=Number(c.total)>0?Number(c.total)+'|'+(Number(c.extra)||0):null;fillHeads(docHeadsOf(c));if($('nExtra'))$('nExtra').value=Number(c.extra)>0?String(c.extra):'';updatePrev(false);
   S.termsReady=false;clearTerms();renderNMonths();
   if(isOwner())S.db.doc('settle/'+cid).get().then(function(sn){
     if(S.editId!==cid)return;
@@ -1940,7 +1943,7 @@ function saveCycle(){
   if(HR.bad){err.textContent='동별 배정 칸에는 0 이상의 정수만 넣으세요.';err.hidden=false;return;}
   if(t>0&&HR.sum<=0){err.textContent='동별 배정 마릿수를 넣으세요.';err.hidden=false;return;}
   var EX=t>0?readExtra():0;if(!isFinite(EX)){err.textContent='추가 물량은 0 이상의 정수만 넣으세요.';err.hidden=false;return;}
-  var dh={},heads={},dv=HOUSES.map(function(h){return t>0?(Number(HR.heads[h])||0):0;}),hv=withService(dv,EX);
+  var dh={},heads={},dv=HOUSES.map(function(h){return t>0?(Number(HR.heads[h])||0):0;}),hv=withService(dv);
   HOUSES.forEach(function(h,i){dh[h]=dv[i];heads[h]=hv[i];});
   if(S.editId){
     var old=cycleById(S.editId);if(!old){cancelEdit();return;}
@@ -3701,7 +3704,8 @@ function bind(){
     var t=e.target;
     if(t&&t.id==='tdSrch'){clearTimeout(timers.srch);timers.srch=setTimeout(renderSearch,200);return;}
     if(t&&t.id==='nTotal'){updatePrev();return;}
-    if(t&&((t.classList&&t.classList.contains('nha'))||t.id==='nExtra')){hsumRefresh();return;}
+    if(t&&t.id==='nExtra'){updatePrev();return;}
+    if(t&&t.classList&&t.classList.contains('nha')){hsumRefresh();return;}
     if(t&&(t.id==='fqIn'||(t.classList&&t.classList.contains('frem')))){feedRecalc();return;}
     if(t&&t.classList&&t.classList.contains('fal')){feedSumRefresh();return;}
     if(!t.classList||!t.classList.contains('memo'))return;
