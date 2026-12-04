@@ -276,6 +276,7 @@ th .ico{--is:30px;display:block;margin:0 auto 2px}
 .halloc label{display:flex;flex-direction:column;align-items:stretch;gap:3px;min-width:0;font-weight:700;font-size:15px;text-align:center}
 .halloc input{width:100%;min-width:0;height:44px;padding:0 2px;text-align:center;font-size:16px;font-variant-numeric:tabular-nums;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 .halloc input:focus{border-color:var(--accent);outline:none}
+.hpp{font-size:12px;font-weight:600;color:var(--muted,#8a99a6);font-variant-numeric:tabular-nums;min-height:15px}
 .hsum{margin-top:6px;font-variant-numeric:tabular-nums}
 .prev{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}
 .prev div{background:var(--bg);border-radius:8px;padding:6px 10px;display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums}
@@ -1814,7 +1815,7 @@ function renderHome(){
       '<section class="card" id="homeForm"><button type="button" class="foldhead" data-act="form-toggle" aria-expanded="false"><h2 id="formTitle">'+IC('duck')+'새 입식 등록</h2><span class="caret" aria-hidden="true">▾</span></button><div id="formBody" class="foldbody" hidden>'+
       '<div class="nrow2"><label class="nfield">입식일<span class="dpick" style="height:48px;font-size:17px;flex:none;width:100%"><span id="nDateTxt">–</span><input type="date" id="nDate"></span></label>'+
       '<label class="nfield">총 마릿수<input type="text" id="nTotal" inputmode="numeric" autocomplete="off" placeholder="모르면 비워 두기"></label></div>'+
-      '<div id="nAllocBox" hidden><label class="nfield" style="margin-top:8px">추가 물량 <span class="hint">· 서류 외에 더 들어온 수(2%는 여기에도 붙음), 없으면 비워 두기</span><input type="text" id="nExtra" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="추가 물량"></label><div class="memo-label" style="margin:10px 0 4px">동별 배정 <span class="hint">· 서비스 제외, 평수대로 나눈 값, 고쳐서 확정</span></div><div class="halloc">'+[1,2,3,4,5].map(function(h){return '<label>'+h+'동<input type="text" class="nha" inputmode="numeric" autocomplete="off" data-h="'+h+'" aria-label="'+h+'동 입식 마릿수"></label>';}).join('')+'</div><div class="hsum hint" id="nPrev" aria-live="polite"></div></div>'+'<label class="nfield">비고(메모)<textarea class="nnote" id="nNote" maxlength="500" placeholder="예: 입식 업체, 사료 회사, 특이사항"></textarea></label>'+
+      '<div id="nAllocBox" hidden><label class="nfield" style="margin-top:8px">추가 물량 <span class="hint">· 서류 외에 더 들어온 수(2%는 여기에도 붙음), 없으면 비워 두기</span><input type="text" id="nExtra" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="추가 물량"></label><div class="memo-label" style="margin:10px 0 4px">동별 배정 <span class="hint">· 서비스 제외, 평수대로 나눈 값, 고쳐서 확정</span></div><div class="halloc">'+[1,2,3,4,5].map(function(h){return '<label>'+h+'동<input type="text" class="nha" inputmode="numeric" autocomplete="off" data-h="'+h+'" aria-label="'+h+'동 입식 마릿수"><small class="hpp" data-pp="'+h+'"></small></label>';}).join('')+'</div><div class="hsum hint" id="nPrev" aria-live="polite"></div></div>'+'<label class="nfield">비고(메모)<textarea class="nnote" id="nNote" maxlength="500" placeholder="예: 입식 업체, 사료 회사, 특이사항"></textarea></label>'+
       '<div id="nTermsBox"'+(isOwner()?'':' hidden')+'>'+
       '<div class="memo-label" style="margin:10px 0 0">정산 단가 <span class="hint">(선택 · 정산 탭에 자동 적용, 나중에 고칠 수 있음)</span></div>'+
       nrow('생체 단가','nLive','원/kg')+nrow('병아리 단가','nChick','원/마리')+nrow('전기·크럼블 사료 단가','nFeed','원/kg')+nrow('후기 사료 단가','nFeedLate','원/kg')+nrow('친환경 보조금','nEco','원/마리')+nrow('그 밖의 보조금(직접)','nOther','원/마리')+
@@ -1905,7 +1906,10 @@ function hsumRefresh(){
   if(r.bad){el.innerHTML='<b style="color:var(--bad,#c0392b)">동별 칸에는 0 이상의 정수만 넣으세요</b>';return;}
   if(!isFinite(ex)){el.innerHTML='<b style="color:var(--bad,#c0392b)">추가 물량은 0 이상의 정수만 넣으세요</b>';return;}
   var tg=t+ex,d=r.sum-tg;
-  el.innerHTML='배정 합계 <b>'+fmt(r.sum)+'</b> / '+(ex>0?'총 '+fmt(t)+' + 추가 '+fmt(ex)+' = ':'총 ')+'<b>'+fmt(tg)+'</b>'+(d===0?' '+EM('✅'):' <b style="color:var(--bad,#c0392b)">· 차이 '+(d>0?'+':'')+fmt(d)+'</b>')+
+  /* 서비스 2% 더해 실제 들어갈 마릿수 ÷ 평수 = 평당 마릿수 */
+  var hv=withService(HOUSES.map(function(h){return Number(r.heads[h])||0;}));
+  HOUSES.forEach(function(h,i){var x=document.querySelector('#nAllocBox [data-pp="'+h+'"]');if(x)x.textContent=AREAS[i]>0?(hv[i]/AREAS[i]).toFixed(1)+'/평':'';});
+  el.innerHTML='<span style="font-size:12px">아래 칸 숫자 밑은 서비스 2% 더해 넣었을 때 평당 마릿수</span><br>배정 합계 <b>'+fmt(r.sum)+'</b> / '+(ex>0?'총 '+fmt(t)+' + 추가 '+fmt(ex)+' = ':'총 ')+'<b>'+fmt(tg)+'</b>'+(d===0?' '+EM('✅'):' <b style="color:var(--bad,#c0392b)">· 차이 '+(d>0?'+':'')+fmt(d)+'</b>')+
     '<br>등록하면 서비스 2% 더해 <b>'+fmt(Math.round(r.sum*(1+SERVICE)))+'</b>수로 사육 마릿수 적용'+(ex>0?' · 성적은 서류 '+fmt(t)+'수 기준':'');
 }
 function cancelEdit(){
