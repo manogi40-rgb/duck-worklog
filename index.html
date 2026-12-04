@@ -666,7 +666,7 @@ function splitBy(target,w){
   return fl;
 }
 /* 서류 마릿수(동별) → 서비스 2% 더한 사육 마릿수(동별). 합계는 round(서류 합 × 1.02) */
-function withService(doc){var sm=doc.reduce(function(a,b){return a+b;},0);return splitBy(Math.round(sm*(1+SERVICE)),doc);}
+function withService(doc,extra){var sm=doc.reduce(function(a,b){return a+b;},0);return splitBy(Math.round(sm*(1+SERVICE))+(Number(extra)||0),doc);}
 function allocate(total){
   var target=Math.round(total*(1+SERVICE));
   var raw=AREAS.map(function(a){return target*a/SUM;});
@@ -677,11 +677,44 @@ function allocate(total){
   return fl;
 }
 
+/* ---------- 육추(분동 전) 도태·폐사 나누기 ----------
+   분동 전엔 1동(1·2·3동 칸)·5동(4·5동 칸)에만 도태·폐사를 넣는 경우가 많다.
+   칸막이 안의 다른 동(2·3동 / 4동)에 분동 전 도태·폐사가 한 마리도 입력되지 않았으면,
+   1동(5동)에 넣은 그날의 도태·폐사를 그날 칸막이 안에 있던 동끼리 사육 마릿수 비율로 나눠 계산한다.
+   다른 동에 한 마리라도 입력됐으면 그 칸막이는 나누지 않고 입력한 그대로 쓴다. 저장된 기록은 바꾸지 않는다. */
+function mvOf(days){var o={};(days||[]).forEach(function(dd){if(dd&&dd.mv===true&&dd.d&&dd.h>=1&&(!o[dd.h]||dd.d<o[dd.h]))o[dd.h]=dd.d;});return o;}
+function iterArr(x){if(!x)return [];if(Array.isArray(x))return x;return Array.from(x.values?x.values():x);}
+function effEntries(c,entries,days){
+  var arr=iterArr(entries);if(!c||!c.heads)return arr;
+  var MV=mvOf(iterArr(days)),pin=function(h,d){var m=MV[h];return !m||m>d;};
+  var ok={};
+  [1,5].forEach(function(p){
+    var net={};PENS[p].forEach(function(h){if(h!==p)net[h]=0;});
+    arr.forEach(function(e){if(e&&net.hasOwnProperty(e.h)&&(e.t==='cull'||e.t==='dead')&&e.d&&pin(e.h,e.d))net[e.h]+=Number(e.q)||0;});
+    ok[p]=Object.keys(net).every(function(h){return net[h]===0;})&&PENS[p].some(function(h){return h!==p&&headsOf(c,h)>0;});
+  });
+  if(!ok[1]&&!ok[5])return arr;
+  var out=[],grp={};
+  arr.forEach(function(e){
+    if(e&&ok[e.h]&&(e.t==='cull'||e.t==='dead')&&e.d){
+      var mates=PENS[e.h].filter(function(h){return pin(h,e.d);});
+      if(mates.length>1){var k=e.h+'|'+e.d+'|'+e.t;(grp[k]||(grp[k]={p:e.h,d:e.d,t:e.t,q:0,m:mates})).q+=Number(e.q)||0;return;}
+    }
+    out.push(e);
+  });
+  Object.keys(grp).forEach(function(k){
+    var g=grp[k];if(!g.q)return;var sg=g.q<0?-1:1;
+    var parts=splitBy(Math.abs(g.q),g.m.map(function(h){return headsOf(c,h);}));
+    g.m.forEach(function(h,i){if(parts[i])out.push({d:g.d,h:h,t:g.t,q:sg*parts[i],split:true});});
+  });
+  return out;
+}
+
 /* ---------- 집계 ---------- */
-function agg(){
+function agg(raw){
   var out={tot:{},byDate:{},dates:new Set(),ft:{crumble:0,early:0,late:0,none:0}};
   HOUSES.forEach(function(h){out.tot[h]={cull:0,dead:0,feed:0};});
-  S.entries.forEach(function(e){
+  (raw?iterArr(S.entries):effEntries(cyc(),S.entries,S.days)).forEach(function(e){
     var h=e.h;if(!out.tot[h])return;var q=Number(e.q)||0;
     out.tot[h][e.t]+=q;
     if(e.t==='feed')out.ft[ftKey(e.ft)]+=q;
@@ -1356,10 +1389,10 @@ function setVal(inp,v){
   var s=v==null?'':String(v);if(inp.value!==s)inp.value=s;
 }
 function refreshInput(){
-  var c=cyc(),A=agg(),pane=$('pane-input');
+  var c=cyc(),A=agg(),AR=agg(true),pane=$('pane-input');
   /* 선택한 날짜까지(입식일~그날)만 누적: 이후 날짜의 입력은 제외 */
   var CUM={},CUMF={},CUMT={crumble:0,early:0,late:0,none:0};HOUSES.forEach(function(h){CUM[h]={cull:0,dead:0,feed:0};CUMF[h]={crumble:0,early:0,late:0,none:0};});
-  S.entries.forEach(function(e){
+  effEntries(c,S.entries,S.days).forEach(function(e){
     if(!e||!CUM[e.h]||!CUM[e.h].hasOwnProperty(e.t)||String(e.d)>S.date)return;
     CUM[e.h][e.t]+=Number(e.q)||0;
     if(e.t==='feed'){var fk=ftKey(e.ft);CUMF[e.h][fk]+=Number(e.q)||0;CUMT[fk]+=Number(e.q)||0;}
@@ -1373,7 +1406,7 @@ function refreshInput(){
     card.querySelector('[data-init]').textContent=fmt(init);
     var day=(A.byDate[S.date]||{})[h]||{cull:0,dead:0,feed:0};
     tdC+=day.cull;tdD+=day.dead;tdF+=day.feed;
-    var jn=pane.querySelector('[data-jn="'+h+'"]');if(jn)jn.textContent=(day.cull||day.dead)?'오늘 '+fmtN(day.cull+day.dead):'';
+    var jn=pane.querySelector('[data-jn="'+h+'"]');if(jn){var rd=(AR.byDate[S.date]||{})[h]||{cull:0,dead:0};jn.textContent=(rd.cull||rd.dead)?'오늘 '+fmtN(rd.cull+rd.dead):'';}
     TYPES.forEach(function(t){
       card.querySelector('[data-sum="'+t.k+'"]').textContent='오늘 '+fmtN(day[t.k])+' · 누계 '+fmtN(tot[t.k])+(t.k==='feed'?' kg':'');
     });
@@ -1779,7 +1812,7 @@ function renderHome(){
       '<section class="card" id="homeForm"><button type="button" class="foldhead" data-act="form-toggle" aria-expanded="false"><h2 id="formTitle">'+IC('duck')+'새 입식 등록</h2><span class="caret" aria-hidden="true">▾</span></button><div id="formBody" class="foldbody" hidden>'+
       '<div class="nrow2"><label class="nfield">입식일<span class="dpick" style="height:48px;font-size:17px;flex:none;width:100%"><span id="nDateTxt">–</span><input type="date" id="nDate"></span></label>'+
       '<label class="nfield">총 마릿수<input type="text" id="nTotal" inputmode="numeric" autocomplete="off" placeholder="모르면 비워 두기"></label></div>'+
-      '<div id="nAllocBox" hidden><div class="memo-label" style="margin:10px 0 4px">동별 배정 <span class="hint">· 서비스 제외, 평수대로 나눈 값, 고쳐서 확정</span></div><div class="halloc">'+[1,2,3,4,5].map(function(h){return '<label>'+h+'동<input type="text" class="nha" inputmode="numeric" autocomplete="off" data-h="'+h+'" aria-label="'+h+'동 입식 마릿수"></label>';}).join('')+'</div><div class="hsum hint" id="nPrev" aria-live="polite"></div></div>'+'<label class="nfield">비고(메모)<textarea class="nnote" id="nNote" maxlength="500" placeholder="예: 입식 업체, 사료 회사, 특이사항"></textarea></label>'+
+      '<div id="nAllocBox" hidden><label class="nfield" style="margin-top:8px">추가 물량 <span class="hint">· 서비스 2% 외에 더 들어온 수, 없으면 비워 두기</span><input type="text" id="nExtra" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="추가 물량"></label><div class="memo-label" style="margin:10px 0 4px">동별 배정 <span class="hint">· 서비스 제외, 평수대로 나눈 값, 고쳐서 확정</span></div><div class="halloc">'+[1,2,3,4,5].map(function(h){return '<label>'+h+'동<input type="text" class="nha" inputmode="numeric" autocomplete="off" data-h="'+h+'" aria-label="'+h+'동 입식 마릿수"></label>';}).join('')+'</div><div class="hsum hint" id="nPrev" aria-live="polite"></div></div>'+'<label class="nfield">비고(메모)<textarea class="nnote" id="nNote" maxlength="500" placeholder="예: 입식 업체, 사료 회사, 특이사항"></textarea></label>'+
       '<div id="nTermsBox"'+(isOwner()?'':' hidden')+'>'+
       '<div class="memo-label" style="margin:10px 0 0">정산 단가 <span class="hint">(선택 · 정산 탭에 자동 적용, 나중에 고칠 수 있음)</span></div>'+
       nrow('생체 단가','nLive','원/kg')+nrow('병아리 단가','nChick','원/마리')+nrow('전기·크럼블 사료 단가','nFeed','원/kg')+nrow('후기 사료 단가','nFeedLate','원/kg')+nrow('친환경 보조금','nEco','원/마리')+nrow('그 밖의 보조금(직접)','nOther','원/마리')+
@@ -1858,9 +1891,10 @@ function docHeadsOf(c){
   if(c.docHeads)return HOUSES.map(function(h){return Number(c.docHeads[h])||0;});
   var hv=HOUSES.map(function(h){return headsOf(c,h);});
   var r=Number(c.serviceRate);if(!(r>=0))r=SERVICE;
-  var tg=Number(c.total)>0?Number(c.total):Math.round(hv.reduce(function(a,b){return a+b;},0)/(1+r));
+  var tg=Number(c.total)>0?Number(c.total):Math.round((hv.reduce(function(a,b){return a+b;},0)-(Number(c.extra)||0))/(1+r));
   return splitBy(tg,hv);
 }
+function readExtra(){var el=$('nExtra');var v=el?String(el.value).replace(/[,\s]/g,''):'';var n=v===''?0:Number(v);return (isFinite(n)&&n>=0&&Math.round(n)===n)?n:NaN;}
 function hsumRefresh(){
   var el=$('nPrev');if(!el)return;
   var t=parseTotal();if(!isFinite(t)||t<100){el.innerHTML='';return;}
@@ -1868,7 +1902,8 @@ function hsumRefresh(){
   if(r.bad){el.innerHTML='<b style="color:var(--bad,#c0392b)">동별 칸에는 0 이상의 정수만 넣으세요</b>';return;}
   var d=r.sum-t;
   el.innerHTML='배정 합계 <b>'+fmt(r.sum)+'</b> / 총 <b>'+fmt(t)+'</b>'+(d===0?' '+EM('✅'):' <b style="color:var(--bad,#c0392b)">· 차이 '+(d>0?'+':'')+fmt(d)+'</b>')+
-    '<br>등록하면 서비스 2% 더해 <b>'+fmt(Math.round(r.sum*(1+SERVICE)))+'</b>수로 사육 마릿수 적용';
+    (function(){var ex=readExtra();if(!isFinite(ex))return '<br><b style="color:var(--bad,#c0392b)">추가 물량은 0 이상의 정수만 넣으세요</b>';
+      return '<br>등록하면 서비스 2%'+(ex>0?' + 추가 '+fmt(ex):'')+' 더해 <b>'+fmt(Math.round(r.sum*(1+SERVICE))+ex)+'</b>수로 사육 마릿수 적용';})();
 }
 function cancelEdit(){
   S.editId=null;
@@ -1877,7 +1912,7 @@ function cancelEdit(){
   $('nSave').innerHTML=EM('➕')+'입식 등록';$('nCancel').hidden=true;
   $('nHint').textContent='총 마릿수를 넣으면 축사 크기대로 나눠 동별 칸에 채웁니다(서비스 제외). 고쳐서 등록하면 각 동에 서비스 2%를 더해 사육 마릿수로 적용합니다. 입식 전이면 날짜만 넣어 예정으로 등록하세요.';
   S.termsReady=false;
-  $('nDate').value=todayStr();nDateTxt();$('nTotal').value='';$('nNote').value='';$('nErr').hidden=true;S.nAllocT=null;updatePrev();clearTerms();S.prefilled=false;if(S.db&&S.ready){S.prefilled=true;prefillTerms();}
+  $('nDate').value=todayStr();nDateTxt();$('nTotal').value='';$('nNote').value='';$('nErr').hidden=true;S.nAllocT=null;if($('nExtra'))$('nExtra').value='';updatePrev();clearTerms();S.prefilled=false;if(S.db&&S.ready){S.prefilled=true;prefillTerms();}
 }
 function startEdit(cid){
   var c=cycleById(cid);if(!c||!$('homeForm'))return;
@@ -1886,7 +1921,7 @@ function startEdit(cid){
   $('nSave').innerHTML=EM('💾')+'수정 저장';$('nCancel').hidden=false;
   $('nHint').textContent='총 마릿수를 바꾸면 동별 칸이 평수대로 다시 채워집니다. 동별 칸을 고친 값이 최종 배정되며, 이미 입력한 도태·폐사·사료 기록은 그대로 유지됩니다.';
   $('nDate').value=c.stockDate;nDateTxt();$('nTotal').value=Number(c.total)>0?String(c.total):'';$('nNote').value=c.note||'';$('nErr').hidden=true;
-  S.nAllocT=Number(c.total)>0?Number(c.total):null;fillHeads(docHeadsOf(c));updatePrev(false);
+  S.nAllocT=Number(c.total)>0?Number(c.total):null;fillHeads(docHeadsOf(c));if($('nExtra'))$('nExtra').value=Number(c.extra)>0?String(c.extra):'';updatePrev(false);
   S.termsReady=false;clearTerms();renderNMonths();
   if(isOwner())S.db.doc('settle/'+cid).get().then(function(sn){
     if(S.editId!==cid)return;
@@ -1904,12 +1939,14 @@ function saveCycle(){
   var HR=t>0?readHeads():{heads:{},sum:0,bad:false};
   if(HR.bad){err.textContent='동별 배정 칸에는 0 이상의 정수만 넣으세요.';err.hidden=false;return;}
   if(t>0&&HR.sum<=0){err.textContent='동별 배정 마릿수를 넣으세요.';err.hidden=false;return;}
-  var dh={},heads={},dv=HOUSES.map(function(h){return t>0?(Number(HR.heads[h])||0):0;}),hv=withService(dv);
+  var EX=t>0?readExtra():0;if(!isFinite(EX)){err.textContent='추가 물량은 0 이상의 정수만 넣으세요.';err.hidden=false;return;}
+  var dh={},heads={},dv=HOUSES.map(function(h){return t>0?(Number(HR.heads[h])||0):0;}),hv=withService(dv,EX);
   HOUSES.forEach(function(h,i){dh[h]=dv[i];heads[h]=hv[i];});
   if(S.editId){
     var old=cycleById(S.editId);if(!old){cancelEdit();return;}
     var patch={stockDate:date,note:note};
     if(t!==(Number(old.total)||0))patch.total=t;
+    if(EX!==(Number(old.extra)||0))patch.extra=EX;
     if(HOUSES.some(function(h){return headsOf(old,h)!==heads[h];}))patch.heads=heads;
     if(!old.docHeads||HOUSES.some(function(h){return (Number(old.docHeads[h])||0)!==dh[h];}))patch.docHeads=dh;
     btn.disabled=true;
@@ -1926,7 +1963,7 @@ function saveCycle(){
   btn.disabled=true;
   S.db.doc('cycles/'+id).get().then(function(sn){
     if(sn.exists)throw {code:'dup'};
-    return S.db.doc('cycles/'+id).set({stockDate:date,total:t,heads:heads,docHeads:dh,note:note,serviceRate:SERVICE,expectedWeight:null,createdAt:Date.now()})
+    return S.db.doc('cycles/'+id).set({stockDate:date,total:t,heads:heads,docHeads:dh,extra:EX,note:note,serviceRate:SERVICE,expectedWeight:null,createdAt:Date.now()})
       .then(function(){
         if(isOwner()){
           var dd=Object.assign({},S.defs||{});
@@ -1940,8 +1977,8 @@ function saveCycle(){
   })
     .then(function(){
       idxAdd(id);S.ready=true;
-      $('nTotal').value='';$('nNote').value='';S.nAllocT=null;updatePrev();clearTerms();S.prefilled=false;S.date=date>todayStr()?date:todayStr();
-      if(!cycleById(id)){S.cycles.unshift({id:id,stockDate:date,total:t,heads:heads,docHeads:dh,note:note});}
+      $('nTotal').value='';$('nNote').value='';S.nAllocT=null;if($('nExtra'))$('nExtra').value='';updatePrev();clearTerms();S.prefilled=false;S.date=date>todayStr()?date:todayStr();
+      if(!cycleById(id)){S.cycles.unshift({id:id,stockDate:date,total:t,heads:heads,docHeads:dh,extra:EX,note:note});}
       var dl0=dayNum(date)-dayNum(todayStr());
       if(dl0>0){S.cycles.sort(function(a,b){return String(b.stockDate).localeCompare(String(a.stockDate));});updateBadge();fillList();toast('입식 예정 등록됨 · D-'+dl0);return;}
       S.tab='input';selectCycle(id);window.scrollTo(0,0);toast('입식 등록됨');
@@ -2674,8 +2711,11 @@ function cmpLoad(cid){
   }catch(e){return null;}
 }
 function cycSrc(cid){
-  if(cid===S.cid)return {entries:Array.from(S.entries.values()),days:Array.from(S.days.values())};
-  return S.g.cache[cid]||null;
+  if(cid===S.cid)return {entries:effEntries(cyc(),S.entries,S.days),days:Array.from(S.days.values())};
+  var src=S.g.cache[cid];if(!src)return null;
+  var c=cycleById(cid),k=JSON.stringify(c&&c.heads||null);
+  if(!src._eff||src._effK!==k){src._effK=k;src._eff=Object.assign({},src,{entries:effEntries(c,src.entries,src.days)});}
+  return src._eff;
 }
 function scopeHs(){return S.g.scope==='all'?HOUSES:[Number(S.g.scope)];}
 function cycTotals(c,src,hs){
@@ -3369,9 +3409,10 @@ function openExport(cid){
 }
 function xlChecked(name){return Array.prototype.map.call(document.querySelectorAll('#bkBox input[name="'+name+'"]:checked'),function(i){return i.value;});}
 async function xlGetData(cid){
-  if(cid===S.cid)return {entries:Array.from(S.entries.values()),days:Array.from(S.days.values())};
+  if(cid===S.cid)return {entries:effEntries(cyc(),S.entries,S.days),days:Array.from(S.days.values())};
   var r=await Promise.all([S.db.collection('entries').where('c','==',cid).get(),S.db.collection('days').where('c','==',cid).get()]);
-  return {entries:r[0].docs.map(function(d){return d.data();}),days:r[1].docs.map(function(d){return d.data();})};
+  var dd=r[1].docs.map(function(d){return d.data();});
+  return {entries:effEntries(cycleById(cid),r[0].docs.map(function(d){return d.data();}),dd),days:dd};
 }
 function xlTotals(c,data,hs){
   var tot={cull:0,dead:0,feed:0},init=0;
@@ -3660,7 +3701,7 @@ function bind(){
     var t=e.target;
     if(t&&t.id==='tdSrch'){clearTimeout(timers.srch);timers.srch=setTimeout(renderSearch,200);return;}
     if(t&&t.id==='nTotal'){updatePrev();return;}
-    if(t&&t.classList&&t.classList.contains('nha')){hsumRefresh();return;}
+    if(t&&((t.classList&&t.classList.contains('nha'))||t.id==='nExtra')){hsumRefresh();return;}
     if(t&&(t.id==='fqIn'||(t.classList&&t.classList.contains('frem')))){feedRecalc();return;}
     if(t&&t.classList&&t.classList.contains('fal')){feedSumRefresh();return;}
     if(!t.classList||!t.classList.contains('memo'))return;
