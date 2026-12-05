@@ -28,6 +28,7 @@ async def main():
         await pg.mouse.move(bb['x']+bb['width']*0.62,bb['y']+bb['height']*0.4); await pg.mouse.down(); await pg.mouse.up(); await pg.wait_for_timeout(600)
         await clip(pg,'52_gday',['#gday'])
         await clip(pg,'53_ev',['#evCard'])
+        await clip(pg,'56_ai',['#aiCard'])
         await pg.click('[data-gp="rot"]'); await pg.wait_for_timeout(600)
         await clip(pg,'54_rot',['#gwrap'])
         await pg.click('[data-gmode="cycle"]'); await pg.wait_for_timeout(800)

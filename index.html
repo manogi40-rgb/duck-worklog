@@ -171,6 +171,11 @@ body.tddrag{overflow:hidden}
 .memo{width:100%;min-height:68px;padding:10px 12px;resize:vertical;font-size:16px;line-height:1.45}
 .memo-label{font-size:13px;color:var(--muted);margin-bottom:-6px}
 .memo.med{min-height:48px}
+.aicard .seg{margin:8px 0}
+.aicard .aibtns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.aicard .aigo{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:64px;text-decoration:none;gap:0}
+.aicard .aigo b{font-size:19px}.aicard .aigo small{font-size:12px;color:var(--muted);font-weight:400}
+.aicard .aicopy{width:100%;min-height:46px}
 .medcard{padding:10px}
 .medcard .mdopen{width:100%;min-height:52px;font-size:18px;justify-content:center;gap:8px}
 .medcard .mdopen i{font-style:normal;color:var(--muted);transition:transform .15s}
@@ -647,7 +652,7 @@ function ageOf(c,d){return dayNum(d)-dayNum(c.stockDate)+1;}
 window.__wlBadge=function(){lastBadge=null;updateBadge();if(S.tab==='home')fillList();renderHeader();};
 var S={db:null,user:null,uid:null,canWrite:true,cycles:[],ready:false,cid:null,date:todayStr(),tab:'home',editId:null,delId:null,restore:null,dl:null,settings:null,imp:null,stale:false,cyclesDef:false,sync:{e:true,d:true},g:{ship:{},shipPending:{},mode:'house',metric:'temp',win:'all',cum:false,off:{},table:false,scope:'all',sel:[],color:{},cache:{},pending:{},selInit:false,mets:['drate','temp'],mark:'rot',preset:'base'},
   entries:new Map(),days:new Map(),filter:'all',unsubs:[],inKey:null,avgKey:null,status:'저장소 연결 중…',step:'start',dbg:{}};
-var VER='v42';
+var VER='v43';
 function dbgTxt(){var d=S.dbg,k,o=[VER];for(k in d)o.push(k+':'+d[k]);return o.join(' · ');}
 
 function cyc(){for(var i=0;i<S.cycles.length;i++){if(S.cycles[i].id===S.cid)return S.cycles[i];}return null;}
@@ -3168,8 +3173,88 @@ function renderGraph(){
     GH={panels:panels,W:W,H:H,L:L,PH:PH,pw:pw,xmin:xmin,xmax:xmax,cm:cm,fx0:fx0,fx1:fx1,sx:sx,tops:tops,bot:bot,ages:ageList};
   }
   pane.innerHTML='<div class="card">'+ctl+legend+cap+body+(cm&&S.cycles.length>=2?cycSummaryHTML():'')+'</div>'+
-    '<section class="card" id="evCard">'+effectHTML(cm)+'</section>';
+    aiCardHTML()+'<section class="card" id="evCard">'+effectHTML(cm)+'</section>';
   if(GH){bindGraphHover();if(g.dayA!=null&&GH.ages.indexOf(g.dayA)>=0)showDay(g.dayA);else dayHint();}
+}
+/* ---- AI 분석용 복사: 이미 받아 둔 자료로 글을 만들어 복사만 한다(읽기 없음). 드드(Claude)·딥시크·제미나이 앱에 붙여 넣어 쓴다 ---- */
+var AIS=[{k:'claude',label:'드드',sub:'Claude',url:'https://claude.ai/new'},{k:'deepseek',label:'딥시크',sub:'DeepSeek',url:'https://chat.deepseek.com/'},{k:'gemini',label:'제미나이',sub:'Gemini',url:'https://gemini.google.com/app'}];
+function aiCardHTML(){
+  var n=S.aiDays==null?7:S.aiDays;
+  return '<section class="card aicard" id="aiCard"><h2>'+EM('🤖')+'AI 분석 맡기기</h2>'+
+    '<div class="seg" role="group" aria-label="보낼 기간">'+[[3,'최근 3일'],[7,'최근 7일'],[0,'파트 전체']].map(function(x){return '<button type="button" data-aid="'+x[0]+'" aria-pressed="'+(n===x[0])+'">'+x[1]+'</button>';}).join('')+'</div>'+
+    '<div class="aibtns">'+AIS.map(function(a){return '<a class="btn aigo" data-ai="'+a.k+'" href="'+a.url+'" target="_blank" rel="noopener"><b>'+a.label+'</b><small>'+a.sub+'</small></a>';}).join('')+'</div>'+
+    '<button type="button" class="btn aicopy" data-act="ai-copy">'+EM('📋')+'자료만 복사</button>'+
+    '<p class="hint">AI 이름을 누르면 자료와 질문이 복사되고 그 AI가 열립니다. 입력칸을 길게 눌러 <b>붙여넣기</b> 후 보내세요. 같은 자료를 세 AI에 넣어 답을 비교해 보세요. AI의 원인 설명은 틀릴 수 있으니 살펴볼 것으로만 보세요.</p></section>';
+}
+function aiCopyText(tx){
+  var ok=false;
+  try{var ta=document.createElement('textarea');ta.value=tx;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.top='-1000px';ta.style.opacity='0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,tx.length);ok=document.execCommand('copy');document.body.removeChild(ta);}catch(e){}
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(tx).catch(function(){});ok=true;}}catch(e){}
+  return ok;
+}
+function aiText(){
+  var c=cyc();if(!c)return '';
+  var A=agg(),src=cycSrc(c.id),HM=headsMap(c,src.entries),MVD=mvDates(),docH=docHeadsOf(c);
+  var end=todayStr(),sd=inShipDate(c),mx=maxDateOf(c);if(sd&&sd<end)end=sd;if(mx<end)end=mx;
+  if(end<c.stockDate)return '';
+  var n=S.aiDays==null?7:S.aiDays,start=n?addDays(end,-(n-1)):c.stockDate;if(start<c.stockDate)start=c.stockDate;
+  var docT=docH.reduce(function(a,b){return a+b;},0);
+  var num=function(v,u){return v==null||!isFinite(v)?'–':fmtN(v)+(u||'');};
+  var L=[];
+  L.push('[낙원농장 육용오리 작업일지 — 분석 요청]');
+  L.push('아래는 우리 농장 이번 파트(입식~출하 한 번)의 작업일지 자료입니다. 한국어로, 짧고 쉽게 답해 주세요.');
+  L.push('1) 평소 흐름과 다른 점을 동별로 찾아 주세요(폐사·도태, 급수·급이, 사료, 온도·습도).');
+  L.push('2) 그 변화의 원인으로 짐작되는 것(로터리·왕겨 작업, 날씨·온도, 분동, 약품, 질병 가능성 등)을 알려 주세요. 확실하지 않으면 추측이라고 표시해 주세요.');
+  L.push('3) 오늘 축사에서 꼭 살펴볼 것을 3가지 이내로 알려 주세요.');
+  L.push('4) 자료가 부족하거나 이상해 보이는 곳(입력 빠짐 등)도 알려 주세요.');
+  L.push('');
+  L.push('[농장 설명]');
+  L.push('- 5개 동. 면적 1동 '+AREAS[0]+'평, 2동 '+AREAS[1]+'평, 3동 '+AREAS[2]+'평, 4동 '+AREAS[3]+'평, 5동 '+AREAS[4]+'평. 보통 42일령 전후 출하.');
+  L.push('- 입식은 1동·5동에만 받아 칸막이로 키우다가(1동 안에 1·2·3동 몫, 5동 안에 4·5동 몫) 일정 일령에 각 동으로 옮김(분동). 분동 전 도태·폐사는 칸막이 안 동들에 마릿수 비율로 나눠 적었음.');
+  L.push('- 병아리는 서류 마릿수에 2%(서비스)가 더 들어옴. 비율은 모두 서류 마릿수 기준이라 육성율은 102%에서 시작.');
+  L.push('- 급수는 하루 물 사용량(L), 급이는 급이기가 돈 시간 합계. 로터리는 깔짚 뒤집기, 왕겨는 깔짚 보충.');
+  L.push('');
+  L.push('[이번 파트] 입식 '+dot(c.stockDate)+' · 서류 '+fmt(docT)+'마리'+(Number(c.extra)>0?' (추가 물량 포함)':'')+' · 자료 마지막 날 '+dot(end)+' ('+ageOf(c,end)+'일령)'+(sd?' · 출하 '+dot(sd):'')+(c.note?' · 메모: '+String(c.note).replace(/\n/g,' '):''));
+  L.push('[동별 누계]');
+  HOUSES.forEach(function(h,i){
+    var t=A.tot[h],init=headsOf(c,h),now=init-t.cull-t.dead,base=docH[i]||0;
+    var mv=MVD[h]?'분동 '+dot(MVD[h]).slice(3)+'('+ageOf(c,MVD[h])+'일령)':'분동 전';
+    L.push('- '+h+'동: 사육 '+fmt(init)+' → 현재 '+fmt(now)+'마리 · 도태 '+fmt(t.cull)+' · 폐사 '+fmt(t.dead)+' · 도태+폐사율 '+(base?(Math.round((t.cull+t.dead)/base*1000)/10)+'%':'–')+' · 사료 누계 '+fmt(Math.round(t.feed))+'kg'+(now>0?' (마리당 '+(Math.round(t.feed/now*100)/100)+'kg)':'')+' · '+mv);
+  });
+  L.push('');
+  L.push('[일별 기록 '+dot(start)+' ~ '+dot(end)+'] 형식: 동 · 도태/폐사 · 사료 입고 · 급수(마리당) · 급이 · 온도 최저~최고 · 습도 · 작업 · 약품 · 비고');
+  if(end===todayStr())L.push('(마지막 날은 오늘이라 아직 다 입력되지 않았을 수 있음. 사료는 입고한 날에만 적힘)');
+  for(var dn=dayNum(start),d1=dayNum(end);dn<=d1;dn++){
+    var d=isoDay(dn),ex=dayDoc(c.id,d,0),hd='■ '+dot(d).slice(3)+' ('+ageOf(c,d)+'일령)';
+    if(ex){var w=[];if(ex.wx)w.push(WX[ex.wx]?WX[ex.wx][1]:String(ex.wx));
+      if(isNum(thv(ex,'tmin'))||isNum(thv(ex,'tmax')))w.push('바깥 '+num(thv(ex,'tmin'))+'~'+num(thv(ex,'tmax'))+'℃');
+      if(isNum(thv(ex,'hmin'))||isNum(thv(ex,'hmax')))w.push('습도 '+num(thv(ex,'hmin'))+'~'+num(thv(ex,'hmax'))+'%');
+      if(isNum(ex.ws))w.push('바람 '+ex.ws+'m/s'+(wdName(ex.wd)?' '+wdName(ex.wd):''));if(isNum(ex.pr)&&ex.pr>0)w.push('강수 '+ex.pr+'mm');
+      if(w.length)hd+=' '+w.join(', ');}
+    L.push(hd);
+    HOUSES.forEach(function(h){
+      var x=(A.byDate[d]||{})[h]||{cull:0,dead:0,feed:0},dd=dayDoc(c.id,d,h)||{},p=[];
+      p.push('도태 '+fmtN(x.cull)+'/폐사 '+fmtN(x.dead));
+      if(x.feed)p.push('사료 '+fmtN(x.feed)+'kg');
+      var sw=smv(dd,'wat'),sf=smv(dd,'fdm'),h0=(HM[d]||{})[h]||0;
+      if(sw!=null)p.push('급수 '+fmt(Math.round(sw))+'L'+(h0>0?'('+Math.round(sw*1000/h0)+'mL)':''));
+      if(sf!=null)p.push('급이 '+fmtMin(sf));
+      if(isNum(thv(dd,'tmin'))||isNum(thv(dd,'tmax')))p.push('온도 '+num(thv(dd,'tmin'))+'~'+num(thv(dd,'tmax'))+'℃');
+      if(isNum(thv(dd,'hmin'))||isNum(thv(dd,'hmax')))p.push('습도 '+num(thv(dd,'hmin'))+'~'+num(thv(dd,'hmax'))+'%');
+      var wt=workText(dd);if(wt)p.push('작업 '+wt);
+      if(dd.med&&String(dd.med).trim())p.push('약품 '+medLines(dd.med).join(', '));
+      if(dd.memo&&String(dd.memo).trim())p.push('비고 '+String(dd.memo).trim().replace(/\n/g,' / '));
+      var pen=!(MVD[h]&&d>=MVD[h])&&h!==1&&h!==5?' ('+PEN[h]+'동 칸막이 안)':'';
+      L.push('  '+h+'동'+pen+': '+p.join(' · '));
+    });
+  }
+  return L.join('\n');
+}
+function aiGo(k){
+  var tx=aiText();if(!tx){toast('보낼 자료가 없습니다');return false;}
+  var ok=aiCopyText(tx);
+  toast(ok?(k?'복사했습니다 · 열리는 AI 입력칸에 붙여넣기 하세요':'복사했습니다 · AI 앱에 붙여넣기 하세요'):'복사하지 못했습니다');
+  return ok;
 }
 function dayHint(){var b=$('gday');if(b)b.innerHTML='<p class="hint" style="margin:0">'+EM('👆')+'그래프에서 궁금한 날을 누르면, 그날 모든 항목의 값과 평소 흐름보다 얼마나 변했는지가 여기에 한꺼번에 나옵니다.</p>';}
 /* 고른 날(일령 a)의 값을 모든 항목·동(파트)에 대해 한 표로 */
@@ -3564,6 +3649,8 @@ function bind(){
 
   document.addEventListener('click',function(e){
     if(e.target.id==='dateIn'){try{if(e.target.showPicker)e.target.showPicker();}catch(x){}}
+    var ag=e.target.closest('[data-ai]');if(ag){aiGo(ag.dataset.ai);return;}
+    var ad=e.target.closest('[data-aid]');if(ad){S.aiDays=Number(ad.dataset.aid);document.querySelectorAll('[data-aid]').forEach(function(b){b.setAttribute('aria-pressed',String(b===ad));});return;}
     var a=e.target.closest('[data-act]');
     if(a){
       var act=a.dataset.act;
@@ -3573,6 +3660,7 @@ function bind(){
       if(act==='form-toggle'){var fbd=$('formBody');openForm(!!(fbd&&fbd.hidden));return;}
       if(act==='fd-ok'){feedSave(Number(a.dataset.h));return;}
       if(act==='md-add'){medAdd();return;}
+      if(act==='ai-copy'){aiGo(null);return;}
       if(act==='md-open'){var mb2=$('mdBody');medOpen(!!(mb2&&mb2.hidden));return;}
       if(act==='md-all'){var mb=document.querySelectorAll('.mdh'),allOn=Array.prototype.every.call(mb,function(x){return x.checked;});mb.forEach(function(x){x.checked=!allOn;});return;}
       if(act==='md-del'){medDel(Number(a.dataset.h),Number(a.dataset.i));return;}
