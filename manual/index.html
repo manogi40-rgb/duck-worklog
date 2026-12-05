@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>낙원농장 작업일지 사용설명서</title>
+<link rel="icon" href="../icon-192.png?v=3">
+<style>
+:root{--bg:#F6F4EE;--paper:#fff;--ink:#16201F;--muted:#5B6664;--line:#E2DED3;--teal:#0F3B3A;--teal2:#14514F;--brass:#C9A14E;--brass2:#F4E7C8;--bad:#C2410C;--good:#15803D}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 "IBM Plex Sans KR","Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+img{max-width:100%}
+.wrap{max-width:980px;margin:0 auto;padding:0 18px 60px}
+.cover{background:linear-gradient(160deg,var(--teal),var(--teal2));color:#fff;padding:44px 18px 40px;text-align:center}
+.cover img.logo{width:120px;height:120px;border-radius:28px;box-shadow:0 8px 24px rgba(0,0,0,.3);background:#fff}
+.cover h1{font-size:34px;line-height:1.3;margin:18px 0 6px}
+.cover p{margin:0;font-size:18px;opacity:.85}
+.cover .ver{display:inline-block;margin-top:14px;background:var(--brass);color:#1B1408;border-radius:999px;padding:4px 14px;font-weight:700;font-size:15px}
+.toc{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin:24px 0}
+.toc h2{margin:0 0 10px;font-size:22px}
+.toc ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.toc a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--bg);color:var(--ink);text-decoration:none;font-weight:700;font-size:18px}
+.toc a img{width:34px;height:34px;object-fit:contain}
+section.pg{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:22px 20px;margin:26px 0}
+.pg>h2{display:flex;align-items:center;gap:12px;margin:0 0 6px;font-size:28px;color:var(--teal)}
+.pg>h2 img{width:52px;height:52px;object-fit:contain}
+.pg>h2 .who{margin-left:auto;font-size:14px;font-weight:700;background:var(--brass2);color:#6B4E12;border-radius:999px;padding:3px 12px;white-space:nowrap}
+.lead{color:var(--muted);margin:0 0 6px}
+.step{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:22px;align-items:start;padding:20px 0;border-top:1px dashed var(--line)}
+.step:first-of-type{border-top:0}
+.step figure{margin:0}
+.step figure img{display:block;width:100%;border-radius:18px;box-shadow:0 6px 20px rgba(15,59,58,.18);background:#0B1112}
+.step figure.small img{max-width:360px}
+.step h3{margin:0 0 8px;font-size:22px;color:var(--ink)}
+.step ol,.step ul{margin:0;padding-left:1.3em}
+.step li{margin:6px 0}
+.step li::marker{font-weight:800;color:var(--brass)}
+b.k{background:var(--brass2);border-radius:6px;padding:0 6px;font-weight:700;white-space:nowrap}
+.tip,.warn{border-radius:14px;padding:12px 14px;margin:12px 0 0;font-size:17px}
+.tip{background:#E8F3EF;border-left:6px solid var(--good)}
+.warn{background:#FCEDE4;border-left:6px solid var(--bad)}
+.tip b:first-child,.warn b:first-child{display:block}
+.full{grid-template-columns:1fr}
+.full figure img{max-width:420px}
+dl.terms{display:grid;grid-template-columns:max-content 1fr;gap:8px 18px;margin:0}
+dl.terms dt{font-weight:800;color:var(--teal)}
+dl.terms dd{margin:0}
+.faq h3{font-size:20px;margin:18px 0 4px;color:var(--teal)}
+.faq p{margin:0}
+.foot{text-align:center;color:var(--muted);font-size:14px;margin-top:30px}
+.url{font-family:ui-monospace,Consolas,monospace;font-size:16px;background:var(--bg);border-radius:8px;padding:2px 8px;word-break:break-all}
+@media (max-width:720px){
+  body{font-size:17px}
+  .step{grid-template-columns:1fr;gap:12px}
+  .step figure img{max-width:420px;margin:0 auto}
+  .pg>h2{font-size:24px;flex-wrap:wrap}
+  .pg>h2 .who{margin-left:0}
+  section.pg{padding:18px 14px;border-radius:18px}
+}
+@media print{
+  @page{size:A4;margin:12mm}
+  body{background:#fff;font-size:12.5pt}
+  .wrap{max-width:none;padding:0}
+  .cover{-webkit-print-color-adjust:exact;print-color-adjust:exact;page-break-after:always;padding:120px 20px}
+  .toc,section.pg{border:0;padding:0;margin:0 0 10mm}
+  section.pg{page-break-before:always}
+  .step{grid-template-columns:62mm 1fr;break-inside:avoid;gap:8mm;padding:6mm 0}
+  .step figure img{box-shadow:none;border:1px solid #ccc}
+  .step.tall{break-inside:auto}
+  .step.full{grid-template-columns:1fr}
+  #start{page-break-before:auto}
+  .toc{page-break-after:avoid}
+  .tip,.warn,b.k,.pg>h2 .who{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  a{color:inherit;text-decoration:none}
+}
+</style>
+</head>
+<body>
+<header class="cover">
+  <img class="logo" src="../icon-512.png" alt="낙원농장 로고">
+  <h1>낙원농장 작업일지<br>사용설명서</h1>
+  <p>화면마다 그림을 보면서 따라 하세요</p>
+  <span class="ver">앱 v38 기준 · 2026.12.05</span>
+</header>
+<div class="wrap">
+
+<nav class="toc" aria-label="목차">
+  <h2>목차</h2>
+  <ol>
+    <li><a href="#start"><img src="img/i-duck.webp" alt="">처음 시작하기</a></li>
+    <li><a href="#home"><img src="img/i-barn.webp" alt="">1. 입식</a></li>
+    <li><a href="#input"><img src="img/i-log.webp" alt="">2. 입력</a></li>
+    <li><a href="#log"><img src="img/i-calendar.webp" alt="">3. 기록</a></li>
+    <li><a href="#avg"><img src="img/i-report.webp" alt="">4. 집계</a></li>
+    <li><a href="#graph"><img src="img/i-stats.webp" alt="">5. 통계</a></li>
+    <li><a href="#settle"><img src="img/i-settle.webp" alt="">6. 정산</a></li>
+    <li><a href="#faq"><img src="img/i-weather.webp" alt="">자주 묻는 것 · 용어</a></li>
+  </ol>
+</nav>
+
+<!-- ============ 처음 시작하기 ============ -->
+<section class="pg" id="start">
+  <h2><img src="img/i-duck.webp" alt="">처음 시작하기</h2>
+  <p class="lead">설명서 그림 속 숫자는 설명을 위한 예시입니다.</p>
+
+  <div class="step full">
+    <div>
+      <h3>① 앱 열기 · 폰 홈 화면에 추가</h3>
+      <p>인터넷 주소: <span class="url">https://manogi40-rgb.github.io/duck-worklog/</span></p>
+      <ul>
+        <li><b>안드로이드(삼성 등)</b>: 크롬으로 주소를 연 뒤 오른쪽 위 <b class="k">⋮</b> → <b class="k">홈 화면에 추가</b></li>
+        <li><b>아이폰</b>: 사파리로 주소를 연 뒤 아래 <b class="k">공유(□↑)</b> → <b class="k">홈 화면에 추가</b></li>
+        <li><b>컴퓨터</b>: 크롬·엣지에서 주소를 열면 됩니다.</li>
+      </ul>
+      <p>홈 화면에 오리 농장 그림 아이콘이 생기면, 다음부터는 그 아이콘만 누르면 됩니다.</p>
+    </div>
+  </div>
+
+  <div class="step full">
+    <div>
+      <h3>② 로그인</h3>
+      <p>사장님이 만들어 준 <b>이메일과 비밀번호</b>를 넣고 <b class="k">로그인</b>을 누르세요. 한 번 로그인하면 다음부터는 바로 열립니다. 로그아웃 버튼은 화면 맨 아래에 있습니다.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <figure><img src="img/01_header.webp" alt="화면 맨 위 제목과 일령"></figure>
+    <div>
+      <h3>③ 화면 맨 위</h3>
+      <ol>
+        <li>왼쪽: 지금 보고 있는 <b>입식 날짜</b>와 총 마릿수. 누르면 입식 목록으로 갑니다.</li>
+        <li>오른쪽 큰 숫자: <b>오늘 일령</b>(입식한 날이 1일령).<br>출하한 파트는 출하일령, 입식 전이면 <b>D-숫자</b>(남은 날)가 나옵니다.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="step">
+    <figure><img src="img/00_tabs.webp" alt="화면 아래 메뉴 6개"></figure>
+    <div>
+      <h3>④ 화면 맨 아래 메뉴</h3>
+      <p>그림을 누르면 그 화면으로 바뀝니다. 노란색이 지금 보는 화면입니다.</p>
+      <ul>
+        <li><b>입식</b> 파트 등록·선택 · <b>입력</b> 매일 기록 · <b>기록</b> 날짜별 표</li>
+        <li><b>집계</b> 합계·비율 · <b>통계</b> 그래프 · <b>정산</b> 출하·돈 계산</li>
+      </ul>
+      <div class="tip"><b>👉 손가락으로 넘기기</b>화면을 왼쪽으로 밀면 다음 메뉴, 오른쪽으로 밀면 앞 메뉴로 갑니다. (그래프·표·입력칸 위에서는 넘어가지 않습니다)</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <figure><img src="img/02_tabs_staff.webp" alt="직원 화면 메뉴 4개"></figure>
+    <div>
+      <h3>⑤ 사장님 화면과 직원 화면</h3>
+      <ul>
+        <li><b>직원</b>은 <b class="k">입력</b> <b class="k">기록</b> <b class="k">집계</b> <b class="k">통계</b> 4개만 보입니다.</li>
+        <li>직원은 지금 키우는 파트가 자동으로 열립니다.</li>
+        <li><b>입식 등록 · 정산(돈)</b>은 사장님만 볼 수 있습니다.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 1. 입식 ============ -->
+<section class="pg" id="home">
+  <h2><img src="img/i-barn.webp" alt="">1. 입식 <span class="who">사장님만</span></h2>
+  <p class="lead">파트(입식~출하 한 번)를 등록하고, 볼 파트를 고르는 곳입니다.</p>
+
+  <div class="step tall">
+    <figure><img src="img/10_cyclist.webp" alt="입식 선택 목록"></figure>
+    <div>
+      <h3>입식 선택 (목록)</h3>
+      <ol>
+        <li>카드 하나가 파트 하나입니다. 제목 옆 노란 표시: 키우는 중이면 <b>오늘 일령</b>, 출하했으면 <b>출하일령</b>, 입식 전이면 <b>D-숫자</b>.</li>
+        <li><b class="k">📂 열기</b> 이 파트를 입력·기록·집계·통계·정산에서 봅니다. 테두리가 노란 카드가 지금 열린 파트입니다.</li>
+        <li><b class="k">✏️ 수정</b> 입식일·마릿수·비고·단가를 고칩니다.</li>
+        <li><b class="k">💾 백업</b> 이 파트 전체 기록을 파일로 받습니다. <b class="k">📥 백업 파일에서 복원</b>으로 되살릴 수 있습니다.</li>
+        <li><b class="k">📊 엑셀</b> 엑셀 파일로 받습니다(아래 설명).</li>
+        <li><b class="k">🗑️ 삭제</b> 파트와 기록을 모두 지웁니다. 되돌릴 수 없으니 백업 후에 하세요.</li>
+      </ol>
+      <div class="tip"><b>🔢 앱 아이콘 숫자</b>목록 맨 아래 <b class="k">앱 아이콘에 남은 날 숫자 켜기</b>를 누르면 아이폰·컴퓨터 앱 아이콘에 입식까지 남은 날이 숫자로 뜹니다. (안드로이드는 아직 안 됩니다)</div>
+    </div>
+  </div>
+
+  <div class="step tall">
+    <figure><img src="img/11_newform.webp" alt="새 입식 등록"></figure>
+    <div>
+      <h3>새 입식 등록</h3>
+      <p>목록 아래 <b class="k">🐥 새 입식 등록</b>을 누르면 펼쳐집니다.</p>
+      <ol>
+        <li><b>입식일</b>과 <b>총 마릿수</b>(서류 마릿수)를 넣습니다.</li>
+        <li><b>추가 물량</b>: 서류 말고 더 들어온 수. 없으면 비워 둡니다.</li>
+        <li><b>동별 배정</b>: 축사 크기대로 자동으로 나눠 줍니다. 칸을 눌러 고쳐서 맞추세요. (이 칸은 서비스 2%를 뺀 숫자)</li>
+        <li><b>비고</b>: 부화장, 품종 같은 메모.</li>
+        <li><b>정산 단가</b>와 <b>월별 연료·깔짚 보조금</b>은 지난 파트 값이 자동으로 들어갑니다. 바뀐 것만 고치세요.</li>
+        <li><b class="k">➕ 입식 등록</b>을 누르면 각 동에 <b>서비스 2%를 더해</b> 사육 마릿수로 들어갑니다.</li>
+      </ol>
+      <div class="tip"><b>📅 입식 날짜만 먼저 정해졌을 때</b>총 마릿수를 비워 두고 날짜만 넣어 등록하면 <b>입식 예정</b>이 됩니다. 마릿수는 입식 당일 <b class="k">✏️ 수정</b>으로 넣으세요.</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <figure><img src="img/15_plan.webp" alt="입식 예정 D-34"></figure>
+    <div>
+      <h3>입식 예정 화면</h3>
+      <p>입식 전에는 남은 날(<b>D-34</b>)이 크게 나옵니다. 입력은 입식일부터 할 수 있습니다.</p>
+      <p>마릿수를 아직 안 넣었으면 빨간 테두리로 알려 줍니다. <b class="k">✏️ 입식 정보 수정</b>을 눌러 넣으세요.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <figure><img src="img/14_excel.webp" alt="엑셀로 받기"></figure>
+    <div>
+      <h3>엑셀로 받기</h3>
+      <ol>
+        <li>받을 <b>입식</b>을 고릅니다(여러 개 가능).</li>
+        <li>넣을 <b>내용</b>(도태·폐사·사료, 온습도·날씨, 급수·급이, 비고, 동별 요약)을 고릅니다.</li>
+        <li>넣을 <b>동</b>을 고르고 <b class="k">엑셀 파일 만들기</b>를 누르면 폰(컴퓨터)에 저장됩니다.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="step">
+    <figure><img src="img/12_shipbk.webp" alt="출하 백업"></figure>
+    <div>
+      <h3>출하 백업</h3>
+      <p>정산 탭에 <b>출하 마릿수와 출하 중량</b>을 넣는 순간, 그 파트의 모든 기록이 <b>자동으로 한 번 저장</b>됩니다. 여기서 받을 수 있습니다.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <figure><img src="img/13_usage.webp" alt="오늘 읽기 사용량"></figure>
+    <div>
+      <h3>오늘 읽기 사용량</h3>
+      <p>저장소(Firebase)는 하루 <b>5만 건</b>까지 무료입니다. 사장님·직원이 오늘 쓴 양을 합쳐 보여 줍니다.</p>
+      <ul>
+        <li>90%를 넘으면 화면 맨 위에 빨간 경고가 뜹니다.</li>
+        <li>매일 <b>오후 5시</b>쯤 0부터 다시 셉니다.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. 입력 ============ -->
+<section class="pg" id="input">
+  <h2><img src="img/i-log.webp" alt="">2. 입력 <span class="who">사장님 · 직원</span></h2>
+  <p class="lead">매일 도태·폐사·사료·작업을 넣는 화면입니다. 넣으면 바로 저장되고 모든 폰에 똑같이 보입니다.</p>
+
+  <div class="step">
+    <figure><img src="img/20_datebar.webp" alt="날짜와 날씨"></figure>
+    <div>
+      <h3>날짜 · 날씨</h3>
+      <ol>
+        <li><b class="k">‹</b> 전날, <b class="k">›</b> 다음날, 가운데 날짜를 누르면 달력이 나옵니다. <b class="k">📅 오늘</b>은 오늘로 돌아옵니다.</li>
+        <li>지난 날짜를 골라서 빠뜨린 기록을 넣거나 고칠 수 있습니다.</li>
+        <li>그 아래는 <b>날씨 · 바람 · 바깥 최고/최저 온도·습도</b>입니다. 기상 장비에서 자동으로 들어옵니다(직접 넣지 않음).</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="step">
+    <figure><img src="img/21_todo.webp" alt="할 일 메모"></figure>
+    <div>
+      <h3>할 일 메모 (사장님 ↔ 직원)</h3>
+      <ol>
+        <li>왼쪽 칸에서 <b>동</b>을 고르고(동과 상관없으면 <b>기타</b>), 할 일을 쓰고 <b class="k">➕ 추가</b>.</li>
+        <li>글 아래에 누가 썼는지(사장·직원)와 날짜가 나옵니다.</li>
+        <li>다 했으면 왼쪽 네모를 눌러 체크 → 글에 <b>가로줄</b>이 그어집니다. 12시간 뒤 목록에서 사라집니다.</li>
+        <li>사라진 메모는 <b class="k">✅ 완료한 메모 보기</b>에서 다시 볼 수 있습니다.</li>
+        <li>동을 고른 메모는 완료하면 <b>그 동의 그날 비고</b>에 자동으로 적힙니다.</li>
+        <li>메모를 <b>길게 눌렀다가 끌면</b> 순서를 바꿉니다. <b class="k">✕</b>는 지우기.</li>
+        <li><b class="k">🔍 할 일·비고 검색</b>으로 지난 메모와 비고를 찾습니다.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="step">
+    <figure><img src="img/22_sum.webp" alt="오늘 합계와 동 바로가기"></figure>
+    <div>
+      <h3>오늘 합계 · 동 바로가기</h3>
+      <ol>
+        <li>맨 위: 그날 기준 <b>남은 오리 수</b> / 입식 수.</li>
+        <li>오늘 넣은 <b>도태 · 폐사 · 사료</b> 합계.</li>
+        <li>아래 <b>1동~5동 버튼</b>을 누르면 그 동 칸으로 바로 내려갑니다. 버튼 밑 숫자는 오늘 그 동에 넣은 수입니다.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="step tall">
+    <figure><img src="img/24_house.webp" alt="동 칸"></figure>
+    <div>
+      <h3>동 칸 (1동~5동) — 매일 여기에 넣습니다</h3>
+      <ol>
+        <li>큰 숫자는 그 동에 <b>남은 오리 수</b>입니다.</li>
+        <li><b>도태 · 폐사 · 사료 입고</b>: 수량 칸에 숫자를 넣고 <b class="k">＋</b>를 누르면 저장됩니다. 칸은 다시 비워지고, 아래 <b>오늘 · 누계</b>에 더해집니다.</li>
+        <li>같은 날 여러 번 넣어도 됩니다. 모두 더해집니다.</li>
+        <li><b>급수 · 급이</b>(파란 칸)는 스마트팜에서 자동으로 들어옵니다.</li>
+        <li><b class="k">🚜 로터리</b> <b class="k">왕겨</b>: 작업한 날 체크. 왕겨는 체크하면 <b>kg</b> 칸이 생깁니다.</li>
+        <li><b>📝 비고</b>: 그 동의 특이사항. 쓰면 자동 저장됩니다.</li>
+        <li>맨 아래 작은 표시(예: <b>도태 +4 ✕</b>)는 오늘 넣은 기록입니다.</li>
+      </ol>
+      <div class="warn"><b>✋ 잘못 넣었을 때</b>오늘 기록이면 아래 표시의 <b class="k">✕</b>를 눌러 취소하세요. 또는 마이너스로 넣으면(예: <b>-3</b>) 그만큼 빠집니다.</div>
+    </div>
+  </div>
+
+  <div class="step tall">
+    <figure><img src="img/23_feed.webp" alt="사료 입고 계산"></figure>
+    <div>
+      <h3>사료 입고 계산 (한 번에 여러 동 나누기)</h3>
+      <ol>
+        <li><b>입고량</b>에 그날 받은 사료 전체 kg을 넣습니다.</li>
+        <li><b>종류</b>(크럼블 · 전기 · 후기)를 고릅니다.</li>
+        <li>동마다 오리 수 비율로 자동으로 나눕니다. 사료통에 <b>남은 재고</b>를 넣으면 그만큼 생각해서 나눕니다.</li>
+        <li>이번에 사료를 안 받은 동은 <b>배분</b> 체크를 풀면 나머지 동끼리 나눕니다(이 파트 동안 기억).</li>
+        <li>나눈 양이 아래 각 동 <b>사료 입고</b> 칸에 나옵니다. 동마다 고쳐서 맞춘 뒤 그 동의 <b>확인</b>을 눌러야 저장됩니다.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="step">
+    <figure><img src="img/26_penfeed.webp" alt="분동 전 사료 받은 곳"></figure>
+    <div>
+      <h3>분동 전 사료 (받은 곳 고르기)</h3>
+      <p>입식은 <b>1동(1·2·3동 몫)</b>과 <b>5동(4·5동 몫)</b>에만 받습니다. 분동 전에는 <b>받은 곳</b>이 먼저 나옵니다.</p>
+      <ul>
+        <li><b class="k">1동 사료통</b>: 1동 칸막이 안 1·2·3동 오리 수 비율로 나눕니다.</li>
+        <li><b class="k">5동 사료통</b>: 4·5동 비율로 나눕니다.</li>
+        <li><b class="k">동별</b>: 동마다 따로 넣을 때.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="step">
+    <figure><img src="img/25_mvbar.webp" alt="분동"></figure>
+    <div>
+      <h3>🚚 분동 (오리를 각 동으로 옮기는 날)</h3>
+      <ol>
+        <li>옮긴 날 입력 화면에서 <b>옮긴 동 버튼</b>을 누릅니다. 그 날짜와 일령이 표시됩니다. 하루에 한 동만 해도, 여러 동을 해도 됩니다.</li>
+        <li>잘못 눌렀으면 한 번 더 누르면 취소됩니다.</li>
+        <li><b>사료통 남은 사료</b>: 1동·5동 사료통에 남은 양을 넣고 <b class="k">반영</b>을 누르면 옮겨 간 동 몫을 정리합니다. 모르면 비워 두세요.</li>
+        <li>모든 동을 옮기고 그날이 지나면 이 칸은 사라집니다.</li>
+      </ol>
+      <div class="tip"><b>ℹ️ 분동 전 도태·폐사</b>분동 전에 1동·5동에만 넣은 도태·폐사는, 분동할 때 칸막이 안 동들에 오리 수 비율대로 자동으로 나뉩니다. (그 동들에 따로 한 마리라도 넣었으면 나누지 않습니다)</div>
+    </div>
+  </div>
+
+  <div class="warn"><b>⛔ 입력할 수 없을 때</b>입력은 <b>49일령(7주령)</b>까지만 됩니다. 정산에서 출하일과 출하 마릿수를 넣으면 <b>출하일 다음부터는 입력이 잠깁니다</b>.</div>
+</section>
+
+<!-- ============ 3. 기록 ============ -->
+<section class="pg" id="log">
+  <h2><img src="img/i-calendar.webp" alt="">3. 기록 <span class="who">사장님 · 직원</span></h2>
+  <p class="lead">지금까지 넣은 것을 날짜별 표로 봅니다. 여기서는 고치지 않고 보기만 합니다.</p>
+
+  <div class="step tall">
+    <figure><img src="img/30_log.webp" alt="날짜별 기록 전체"></figure>
+    <div>
+      <h3>날짜별 기록</h3>
+      <ol>
+        <li>맨 위가 가장 최근 날입니다. 날짜 밑에 <b>일령</b>이 있습니다.</li>
+        <li><b>날씨 · 바람 · 바깥 최고/최저 온도·습도</b>.</li>
+        <li><b>도태 · 폐사 · 사료</b>, 동 안 <b>온도·습도</b>, <b>작업</b>(로터리·왕겨·분동).</li>
+        <li>비고가 있는 날은 그 줄 아래에 글이 나옵니다.</li>
+        <li>표가 넓으면 <b>표를 옆으로 밀어서</b> 나머지 칸을 봅니다.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="step tall">
+    <figure><img src="img/31_log_h.webp" alt="2동만 보기"></figure>
+    <div>
+      <h3>동 하나만 보기</h3>
+      <p>위의 <b class="k">전체</b> <b class="k">1동</b> … <b class="k">5동</b> 버튼으로 고릅니다. 동을 고르면 그 동의 급수·급이도 함께 나옵니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. 집계 ============ -->
+<section class="pg" id="avg">
+  <h2><img src="img/i-report.webp" alt="">4. 집계 <span class="who">사장님 · 직원</span></h2>
+  <p class="lead">이 파트의 합계와 비율을 한눈에 봅니다. 모든 비율은 <b>서류 입식 마릿수</b>(서비스 2% 빼고) 기준입니다.</p>
+
+  <div class="step tall">
+    <figure><img src="img/40_kpi.webp" alt="PARTS 집계"></figure>
+    <div>
+      <h3>PARTS 집계</h3>
+      <ol>
+        <li><b>현재 사육 마릿수</b>와 <b>육성율</b>. 서비스 2% 덕분에 102%에서 시작해서 도태·폐사만큼 줄어듭니다.</li>
+        <li><b>도태 · 폐사 · 합산</b> 마릿수와 비율.</li>
+        <li><b>급수 하루 평균 · 마리당 급수 · 급이시간</b>(스마트팜 자료).</li>
+        <li><b>로터리 · 왕겨</b> 횟수와 왕겨 kg.</li>
+        <li>사료 <b>크럼블 · 전기 · 후기 · 총합산</b>, <b>마리당 사료</b>.</li>
+        <li><b>예상 중량</b>을 넣으면 <b>요구율</b>과 예상 정산금이 계산됩니다.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="step">
+    <figure><img src="img/41_house.webp" alt="동별 현황"></figure>
+    <div>
+      <h3>동별 현황</h3>
+      <p>동마다 <b>현재 수 · 도태 · 폐사 · 합산 · 합산율 · 사료 · 마리당 사료</b>를 비교합니다. 맨 아래 줄이 전체입니다. 표를 옆으로 밀면 칸이 더 있습니다.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <figure><img src="img/42_week.webp" alt="주간 평균"></figure>
+    <div>
+      <h3>주간 평균</h3>
+      <p>1주차 = 1~7일령, 2주차 = 8~14일령 … 주마다 합계를 봅니다.</p>
+      <ul>
+        <li><b>합산율</b>: 그 주 도태+폐사 비율. 밑의 작은 글씨 <b>누계</b>는 그 주까지 전부 합친 비율.</li>
+        <li>위 버튼으로 전체 또는 동 하나를 고릅니다.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. 통계 ============ -->
+<section class="pg" id="graph">
+  <h2><img src="img/i-stats.webp" alt="">5. 통계 <span class="who">사장님 · 직원</span></h2>
+  <p class="lead">그래프로 흐름을 보고, 동끼리 또는 파트끼리 비교합니다.</p>
+
+  <div class="step tall">
+    <figure><img src="img/50_gctl.webp" alt="통계 고르기 버튼"></figure>
+    <div>
+      <h3>무엇을 볼지 고르기</h3>
+      <ol>
+        <li><b class="k">동끼리 비교</b> 이 파트의 1~5동을 겹쳐 봅니다. <b class="k">파트끼리 비교</b> 지난 파트들과 겹쳐 봅니다.</li>
+        <li><b>바로 보기</b> 4가지: <b>로터리 영향 · 추위·더위 영향 · 질병 신호 · 폐사·온도</b>. 누르면 알맞은 그래프가 한 번에 나옵니다.</li>
+        <li><b class="k">🧩 항목 직접 고르기</b>: 폐사율·온도·급수·사료·요구율 등에서 골라 위아래로 나란히 봅니다(최대 4개).</li>
+        <li>온도: <b>최고·최저 / 최고 / 최저</b>, 숫자: <b>하루씩 / 누계</b>, 보기: <b>그래프 / 표</b>.</li>
+        <li>아래 색 버튼(1동~5동, 외부)으로 선을 켜고 끕니다.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="step">
+    <figure><img src="img/54_rot.webp" alt="로터리 영향 그래프"></figure>
+    <div>
+      <h3>그래프 읽기 · 확대</h3>
+      <ul>
+        <li>가로는 <b>일령</b>입니다. 여러 그래프가 같은 날짜로 줄을 맞춥니다.</li>
+        <li><b>○</b> 표시는 로터리 한 날입니다(바꿀 수 있음: 왕겨·분동).</li>
+        <li><b>확대</b>: 두 손가락으로 벌리거나 오므립니다. 또는 그래프 아래 <b class="k">＋</b> <b class="k">－</b> <b class="k">◀</b> <b class="k">▶</b> <b class="k">전체</b>, <b class="k">1주</b>~<b class="k">4주</b> 버튼.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="step">
+    <figure><img src="img/52_gday.webp" alt="그날 자세히"></figure>
+    <div>
+      <h3>궁금한 날 누르기</h3>
+      <p>그래프에서 날을 누르면 아래에 <b>그날 동별 값</b>과 <b>평소 흐름과 비교</b>가 나옵니다.</p>
+      <ul>
+        <li><span style="color:var(--bad);font-weight:800">▲ 빨강</span> 폐사가 평소보다 늘었음</li>
+        <li><span style="color:#B45309;font-weight:800">▼ 주황</span> 급이·급수가 평소보다 줄었음</li>
+        <li><span style="color:#1D4ED8;font-weight:800">▼ 파랑</span> 온도가 내려감 · <b>≈</b> 평소와 거의 같음</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="step tall">
+    <figure><img src="img/55_cmp.webp" alt="파트끼리 비교"></figure>
+    <div>
+      <h3>파트끼리 비교</h3>
+      <ol>
+        <li><b class="k">파트끼리 비교</b>를 누르고, 비교할 파트를 눌러 켭니다(2~6개).</li>
+        <li>같은 일령끼리 겹쳐서 이번 파트가 지난번보다 좋은지 나쁜지 봅니다.</li>
+        <li>요구율은 정산 탭에 출하일·출하 중량을 넣은 파트만 그려집니다.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="step tall">
+    <figure><img src="img/53_ev.webp" alt="변화 찾기"></figure>
+    <div>
+      <h3>🔍 변화 찾기 (자동 분석)</h3>
+      <p>통계 맨 아래에 있습니다. 아래 일이 있었던 날을 자동으로 모아, <b>전날 · 당일 · 다음날</b>에 급이·급수·폐사·온도가 평소보다 얼마나 변했는지 보여 줍니다.</p>
+      <ul>
+        <li>🚜 로터리 친 날 · 🌾 왕겨 넣은 날</li>
+        <li>🥶 갑자기 추워진 날 · 🥵 갑자기 더워진 날</li>
+        <li>☠️ 폐사가 갑자기 많은 날</li>
+      </ul>
+      <p><b class="k">날짜별로 보기</b>, <b class="k">동별로 나눠 보기</b>를 누르면 자세히 나옵니다. 오리가 크면서 매일 느는 양은 빼고 비교합니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6. 정산 ============ -->
+<section class="pg" id="settle">
+  <h2><img src="img/i-settle.webp" alt="">6. 정산 <span class="who">사장님만</span></h2>
+  <p class="lead">출하 후 실제 결과를 넣으면 성적과 예상 정산금이 계산됩니다.</p>
+
+  <div class="step">
+    <figure><img src="img/60_settle.webp" alt="출하 정보"></figure>
+    <div>
+      <h3>출하 정보</h3>
+      <ol>
+        <li><b>출하일</b>: 여러 날 나눠 나갔으면 마지막 날.</li>
+        <li><b>출하 마릿수</b>: 실제로 나간 수.</li>
+        <li><b>출하 중량</b>: <b class="k">🚚 차량 추가</b>를 눌러 차마다 중량을 넣으면 합쳐집니다.</li>
+      </ol>
+      <div class="warn"><b>🔒 넣으면 바뀌는 것</b>출하일과 출하 마릿수를 넣으면 입력 탭이 출하일까지만 입력되도록 잠기고, 기록이 자동 백업됩니다.</div>
+    </div>
+  </div>
+
+  <div class="step tall">
+    <figure><img src="img/61_settle.webp" alt="출하 성적"></figure>
+    <div>
+      <h3>출하 성적 (자동 계산)</h3>
+      <p><b>출하일령 · 육성율 · 도태+폐사 · 출하 중량 · 출하 평체</b>(중량 ÷ 마릿수) · <b>총 사료 · 출하 마리당 사료 · 사료요구율</b>(총 사료 ÷ 출하 중량).</p>
+    </div>
+  </div>
+
+  <div class="step tall">
+    <figure><img src="img/62_settle.webp" alt="계약 조건 단가"></figure>
+    <div>
+      <h3>계약 조건 (단가)</h3>
+      <ol>
+        <li>생체 · 병아리 · 사료(전기·크럼블 / 후기) 단가, 친환경 보조금, 그 밖의 보조금.</li>
+        <li><b class="k">📋 이전 입식 단가 복사</b>: 지난 파트 단가를 그대로 가져옵니다.</li>
+        <li><b>기타 보조금</b>은 날짜를 보고 자동으로 붙습니다: 혹서기 사육관리비(출하 7/1~8/31), 동절기 연료비(입식 11/1~2/28, 최대 2파트), 연중사육비(입식 3/1~10/31). 필요하면 <b>직접 적용 / 미적용</b>으로 바꿉니다.</li>
+        <li>약품비 같은 지출은 <b class="k">➕ 기타 비용 추가</b>로 넣습니다.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="step">
+    <figure><img src="img/63_settle.webp" alt="정산 서류"></figure>
+    <div>
+      <h3>📎 정산 서류</h3>
+      <p>병성검사서 · 정산서를 <b>사진이나 PDF</b>로 올려 둡니다. 파트마다 최대 20개. 누르면 크게 봅니다.</p>
+    </div>
+  </div>
+
+  <div class="step tall">
+    <figure><img src="img/64_settle.webp" alt="예상 정산서"></figure>
+    <div>
+      <h3>예상 정산서</h3>
+      <ul>
+        <li><b>수입</b>: 생체 대금 + 각종 보조금(연료·깔짚은 월별 단가를 사육 일수로 나눠 계산).</li>
+        <li><b>지출</b>: 병아리 + 사료 + 자조금(출하 마리당 10원) + 기타 비용.</li>
+        <li><b>예상 정산액</b> = 수입 − 지출. <b>마리당 단가</b>는 기타 비용을 빼지 않은 금액입니다.</li>
+      </ul>
+      <div class="tip"><b>ℹ️ 예상치입니다</b>사료는 입고한 전체 양 기준이라, 실제 정산서와 조금 다를 수 있습니다.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 자주 묻는 것 ============ -->
+<section class="pg faq" id="faq">
+  <h2><img src="img/i-weather.webp" alt="">자주 묻는 것 · 용어</h2>
+
+  <h3>인터넷이 끊기면?</h3>
+  <p>폰에 저장된 기록은 그대로 보입니다. 인터넷이 다시 연결되면 바뀐 것만 받아 옵니다.</p>
+  <h3>숫자를 잘못 넣었어요</h3>
+  <p>오늘 넣은 것은 동 칸 아래 표시의 ✕로 취소합니다. 지난 날은 그 날짜로 가서 마이너스 숫자(예: -2)를 넣습니다.</p>
+  <h3>다른 사람 폰에도 바로 보이나요?</h3>
+  <p>네. 저장되면 사장님·직원 폰에 같이 나옵니다. 화면 아래에 잠깐 <b>저장됨</b>이 뜨면 저장된 것입니다.</p>
+  <h3>새 버전이 안 보여요</h3>
+  <p>앱을 완전히 닫았다가 다시 여세요. 고친 뒤 1~2분쯤 지나야 새 화면이 나옵니다.</p>
+
+  <h3 style="margin-top:26px">용어</h3>
+  <dl class="terms">
+    <dt>파트</dt><dd>입식부터 출하까지 한 번. 1년에 최대 6파트.</dd>
+    <dt>일령</dt><dd>입식한 날을 1일령으로 센 날수.</dd>
+    <dt>서비스 2%</dt><dd>병아리 100마리마다 2마리가 더 들어옴. 사육 마릿수에는 넣고, 비율 계산은 서류 마릿수로 함.</dd>
+    <dt>육성율</dt><dd>지금 남은 수 ÷ 서류 입식 마릿수. 102%에서 시작.</dd>
+    <dt>합산 · 합산율</dt><dd>도태 + 폐사, 그리고 그 비율.</dd>
+    <dt>분동</dt><dd>1동·5동 칸막이에서 키우던 오리를 각 동으로 옮기는 일.</dd>
+    <dt>마리당 사료</dt><dd>사료 입고 누계 ÷ 오리 수.</dd>
+    <dt>사료요구율</dt><dd>사료 ÷ 몸무게. 낮을수록 좋음.</dd>
+    <dt>평체</dt><dd>한 마리 평균 몸무게 = 출하 중량 ÷ 출하 마릿수.</dd>
+  </dl>
+</section>
+
+<p class="foot">낙원농장 작업일지 사용설명서 · 앱 v38 · 2026.12.05 고침<br>앱이 바뀌면 이 설명서도 함께 고칩니다.</p>
+</div>
+</body>
+</html>
