@@ -53,6 +53,9 @@ def make_cycle(stock, total, end_day, split_day, shipped=None, base_t=0.0):
     store['days']['%s_%s_1'%(cid,ds(stock+dt.timedelta(days=2)))]['memo']='물통 높이 조절'
     k='%s_%s_3'%(cid,ds(stock+dt.timedelta(days=split_day+4)))
     if k in store['days']: store['days'][k]['memo']='3동 설사 조금 보임, 관찰'
+    if k in store['days']: store['days'][k]['med']='전해질 2kg (음수)'
+    k2='%s_%s_2'%(cid,ds(stock+dt.timedelta(days=end_day-1)))
+    if k2 in store['days']: store['days'][k2]['med']='비타민제 1L'
     return cid
 TERMS={'live':2150,'chick':1250,'feed':760,'feedLate':720,'eco':30,'otherSub':0}
 a=make_cycle(dt.date(2026,7,15),14500,42,14,shipped=dt.date(2026,8,25),base_t=24)

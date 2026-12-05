@@ -170,6 +170,7 @@ body.tddrag{overflow:hidden}
 .kin:disabled{opacity:.45}
 .memo{width:100%;min-height:68px;padding:10px 12px;resize:vertical;font-size:16px;line-height:1.45}
 .memo-label{font-size:13px;color:var(--muted);margin-bottom:-6px}
+.memo.med{min-height:48px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface2);border-radius:999px;padding:2px 4px 2px 10px;font-size:13px;font-variant-numeric:tabular-nums}
 .chip.neg{color:var(--bad)}
@@ -636,7 +637,7 @@ function ageOf(c,d){return dayNum(d)-dayNum(c.stockDate)+1;}
 window.__wlBadge=function(){lastBadge=null;updateBadge();if(S.tab==='home')fillList();renderHeader();};
 var S={db:null,user:null,uid:null,canWrite:true,cycles:[],ready:false,cid:null,date:todayStr(),tab:'home',editId:null,delId:null,restore:null,dl:null,settings:null,imp:null,stale:false,cyclesDef:false,sync:{e:true,d:true},g:{ship:{},shipPending:{},mode:'house',metric:'temp',win:'all',cum:false,off:{},table:false,scope:'all',sel:[],color:{},cache:{},pending:{},selInit:false,mets:['drate','temp'],mark:'rot',preset:'base'},
   entries:new Map(),days:new Map(),filter:'all',unsubs:[],inKey:null,avgKey:null,status:'저장소 연결 중…',step:'start',dbg:{}};
-var VER='v39';
+var VER='v40';
 function dbgTxt(){var d=S.dbg,k,o=[VER];for(k in d)o.push(k+':'+d[k]);return o.join(' · ');}
 
 function cyc(){for(var i=0;i<S.cycles.length;i++){if(S.cycles[i].id===S.cid)return S.cycles[i];}return null;}
@@ -1167,11 +1168,13 @@ function renderSearch(){
     return '<div class="sri"><span>'+(t.h>0?'<span class="tdtag">'+t.h+'동</span>':'')+hiTxt(t.text,q)+'</span><small>할 일 · '+(t.side==='o2s'?'사장':'직원')+(t.at?' · '+tdDate(t.at):'')+(t.done?' · 완료':' · 진행 중')+'</small></div>';
   });
   var c=cyc(),mem=[];
-  if(c)S.days.forEach(function(dd){if(dd&&dd.h>0&&dd.memo&&String(dd.memo).toLowerCase().indexOf(q)>=0)mem.push(dd);});
+  if(c)S.days.forEach(function(dd){if(!dd||!(dd.h>0))return;
+    if(dd.memo&&String(dd.memo).toLowerCase().indexOf(q)>=0)mem.push({d:dd.d,h:dd.h,tx:dd.memo,k:'비고'});
+    if(dd.med&&String(dd.med).toLowerCase().indexOf(q)>=0)mem.push({d:dd.d,h:dd.h,tx:dd.med,k:'약품'});});
   if(c&&c.note&&String(c.note).toLowerCase().indexOf(q)>=0)rows.push('<div class="sri"><span>'+hiTxt(String(c.note).replace(/\n/g,' / '),q)+'</span><small>기타 · 입식 메모('+dot(c.stockDate)+' 입식)</small></div>');
   mem.sort(function(a,b){return String(b.d).localeCompare(String(a.d))||a.h-b.h;});
   mem.slice(0,40).forEach(function(dd){
-    rows.push('<button type="button" class="sri" data-act="sr-go" data-d="'+esc(dd.d)+'"><span>'+hiTxt(String(dd.memo).replace(/\n/g,' / '),q)+'</span><small>비고 · '+dot(dd.d)+' · '+dd.h+'동 · '+ageOf(c,dd.d)+'일령 (누르면 그 날로 이동)</small></button>');
+    rows.push('<button type="button" class="sri" data-act="sr-go" data-d="'+esc(dd.d)+'"><span>'+hiTxt(String(dd.tx).replace(/\n/g,' / '),q)+'</span><small>'+dd.k+' · '+dot(dd.d)+' · '+dd.h+'동 · '+ageOf(c,dd.d)+'일령 (누르면 그 날로 이동)</small></button>');
   });
   box.hidden=false;
   box.innerHTML=rows.length?rows.join(''):'<div class="tdempty">검색 결과가 없습니다'+(S.todosDone?'':' (불러오는 중…)')+'</div>';
@@ -1256,6 +1259,7 @@ function cardHTML(h){
     '<label class="ck"><input type="checkbox" data-h="'+h+'" data-f="hk" aria-label="'+h+'동 왕겨 작업"><span class="ico i-husk" aria-hidden="true"></span>왕겨</label>'+
     '<label class="hkl">kg<input class="kin" type="text" inputmode="decimal" autocomplete="off" data-h="'+h+'" data-f="hkg" placeholder="kg" aria-label="'+h+'동 왕겨 kg" disabled></label></div>'+
     '<div class="memo-label">'+EM('📝')+'비고</div><textarea class="memo" data-h="'+h+'" data-f="memo" aria-label="'+h+'동 비고" placeholder="오늘 특이사항"></textarea>'+
+    '<div class="memo-label">'+EM('💊')+'약품</div><textarea class="memo med" data-h="'+h+'" data-f="med" aria-label="'+h+'동 약품" placeholder="약품·영양제 이름과 양"></textarea>'+
     '<div class="chips" data-chips></div></section>';
 }
 function feedTypeFor(h){
@@ -1423,7 +1427,7 @@ function refreshInput(){
       var mdone=!!(md&&S.date>=md);mvl.hidden=mdone;if(!mdone)mvl.innerHTML=EM('🚚')+ml;}
     if(ckH)ckH.checked=dd.hk===true;
     if(kg){setVal(kg,dd.hk===true?dd.hkg:null);kg.disabled=!(dd.hk===true)||!S.canWrite;var hl2=kg.closest('.hkl');if(hl2)hl2.hidden=!(dd.hk===true);}
-    setVal(card.querySelector('textarea'),dd.memo);
+    setVal(card.querySelector('textarea[data-f="memo"]'),dd.memo);setVal(card.querySelector('textarea[data-f="med"]'),dd.med);
     var sm=card.querySelector('[data-smart]'),sw=smv(dd,'wat'),sf=smv(dd,'fdm');
     if(sm){
       var h0=now+day.cull+day.dead;
@@ -1508,12 +1512,13 @@ function renderLog(){
   var tc=0,td=0,tf=0,tw=0,hasW=false;
   var SB=dayRows(c,cycSrc(c.id),hs);
   var body=dates.map(function(d){
-    var cull=0,dead=0,feed=0,T={tmax:[],tmin:[],hmax:[],hmin:[]},memos=[],works=[];
+    var cull=0,dead=0,feed=0,T={tmax:[],tmin:[],hmax:[],hmin:[]},memos=[],meds=[],works=[];
     hs.forEach(function(h){
       var x=(A.byDate[d]||{})[h];if(x){cull+=x.cull;dead+=x.dead;feed+=x.feed;}
       var dd=dayDoc(S.cid,d,h);
       if(dd){ALLF.forEach(function(f){var v=thv(dd,f.f);if(isNum(v))T[f.f].push(v);});
         if(dd.memo&&String(dd.memo).trim())memos.push(h+'동 '+String(dd.memo).trim());
+        if(dd.med&&String(dd.med).trim())meds.push(h+'동 '+String(dd.med).trim());
         var wt=workText(dd);if(wt)works.push((hs.length>1?h+'동 ':'')+wt);}
     });
     tc+=cull;td+=dead;tf+=feed;
@@ -1525,6 +1530,7 @@ function renderLog(){
           '<td>'+(r.fdm!=null?fmtMin(r.fdm)+(r.fdmL.length>1?'<small>동 평균</small>':''):'–')+'</td>';})()+
       '<td>'+fmtT(mean(T.tmax))+' · '+fmtT(mean(T.tmin))+'</td><td>'+fmtT(mean(T.hmax))+' · '+fmtT(mean(T.hmin))+'</td><td>'+(works.length?esc(works.join(' / ')):'–')+'</td></tr>';
     if(memos.length)row+='<tr><td colspan="'+(allV?10:9)+'" class="memo-row">'+esc(memos.join('  /  '))+'</td></tr>';
+    if(meds.length)row+='<tr><td colspan="'+(allV?10:9)+'" class="memo-row">'+EM('💊')+'약품 · '+esc(meds.join('  /  '))+'</td></tr>';
     return row;
   }).join('');
   $('pane-log').innerHTML='<div class="cardhead"><h2 style="margin:0;font-family:var(--font-display);font-weight:400;font-size:22px">'+IC('calendar')+'날짜별 기록</h2>'+segHTML()+'</div>'+
@@ -3407,6 +3413,7 @@ function openExport(cid){
       '<label><input type="checkbox" name="xw" value="temp" checked>일별 온도·습도 (최고·최저) · 날씨</label>'+
       '<label><input type="checkbox" name="xw" value="smart" checked>일별 급수·급이시간 (스마트팜 자료)</label>'+
       '<label><input type="checkbox" name="xw" value="note" checked>일별 비고(메모)</label>'+
+      '<label><input type="checkbox" name="xw" value="med">일별 약품 (필요할 때만 체크)</label>'+
       '<label><input type="checkbox" name="xw" value="sum" checked>동별 요약 (누계·폐사율·마리당 사료·요구율)</label></div>'+
     lab('동 선택')+'<div class="radios">'+hs+'</div>'+
     '<p class="err" id="xErr" hidden></p>'+
@@ -3448,9 +3455,9 @@ function xlBuild(cycles,datas,opt){
   }
   cycles.forEach(function(c,i){
     var tag=c.stockDate.slice(2).replace(/-/g,''),data=datas[i];
-    if(opt.count||opt.temp||opt.note||opt.smart){
+    if(opt.count||opt.temp||opt.note||opt.med||opt.smart){
       var HMx=opt.smart?headsMap(c,data.entries):null;
-      var m={},row=function(d,h){var k=d+'|'+h;return m[k]||(m[k]={d:d,h:h,cull:null,dead:null,feed:null,tmax:null,tmin:null,hmax:null,hmin:null,wx:null,ws:null,wd:null,pr:null,wat:null,wpp:null,fdm:null,memo:''});};
+      var m={},row=function(d,h){var k=d+'|'+h;return m[k]||(m[k]={d:d,h:h,cull:null,dead:null,feed:null,tmax:null,tmin:null,hmax:null,hmin:null,wx:null,ws:null,wd:null,pr:null,wat:null,wpp:null,fdm:null,memo:'',med:''});};
       if(opt.count)data.entries.forEach(function(e){
         if(hs.indexOf(e.h)<0||!e.d||e.d<c.stockDate||['cull','dead','feed'].indexOf(e.t)<0)return;
         var r=row(e.d,e.h);r[e.t]=(r[e.t]||0)+(Number(e.q)||0);
@@ -3459,12 +3466,13 @@ function xlBuild(cycles,datas,opt){
         if(!dd||!dd.d||dd.d<c.stockDate||opt.houses.indexOf(dd.h)<0)return;
         if(opt.temp){ALLF.forEach(function(f){var v=thv(dd,f.f);if(isNum(v))row(dd.d,dd.h)[f.f]=v;});if(dd.h===0){var rr=row(dd.d,0);if(dd.wx)rr.wx=WX[dd.wx]?WX[dd.wx][1]:String(dd.wx);if(isNum(dd.ws))rr.ws=dd.ws;if(wdName(dd.wd))rr.wd=wdName(dd.wd);if(isNum(dd.pr))rr.pr=dd.pr;}}
         if(opt.note&&dd.h>0&&dd.memo&&String(dd.memo).trim())row(dd.d,dd.h).memo=String(dd.memo).trim();
+        if(opt.med&&dd.h>0&&dd.med&&String(dd.med).trim())row(dd.d,dd.h).med=String(dd.med).trim();
         if(opt.smart&&dd.h>0){var sw=smv(dd,'wat'),sf=smv(dd,'fdm');if(sw!=null||sf!=null){var rs=row(dd.d,dd.h),h0=(HMx[dd.d]||{})[dd.h]||0;if(sw!=null){rs.wat=sw;rs.wpp=h0>0?Math.round(sw*1000/h0):null;}if(sf!=null)rs.fdm=sf;}}
       });
       var list=Object.keys(m).map(function(k){return m[k];}).sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:(a.h||9)-(b.h||9);});
-      var head3=['날짜','일령','동'].concat(opt.count?['도태','폐사','사료 입고(kg)']:[]).concat(opt.temp?['최고 ℃','최저 ℃','최고 %','최저 %','날씨','풍속(m/s)','풍향','강수(mm)']:[]).concat(opt.smart?['급수(L)','마리당 급수(mL)','급이시간(분)']:[]).concat(opt.note?['비고']:[]);
+      var head3=['날짜','일령','동'].concat(opt.count?['도태','폐사','사료 입고(kg)']:[]).concat(opt.temp?['최고 ℃','최저 ℃','최고 %','최저 %','날씨','풍속(m/s)','풍향','강수(mm)']:[]).concat(opt.smart?['급수(L)','마리당 급수(mL)','급이시간(분)']:[]).concat(opt.note?['비고']:[]).concat(opt.med?['약품']:[]);
       var rows3=list.map(function(r){
-        return [r.d,ageOf(c,r.d),hl(r.h)].concat(opt.count?[r.cull,r.dead,r.feed]:[]).concat(opt.temp?[r.tmax,r.tmin,r.hmax,r.hmin,r.wx,r.ws,r.wd,r.pr]:[]).concat(opt.smart?[r.wat,r.wpp,r.fdm]:[]).concat(opt.note?[r.memo||null]:[]);
+        return [r.d,ageOf(c,r.d),hl(r.h)].concat(opt.count?[r.cull,r.dead,r.feed]:[]).concat(opt.temp?[r.tmax,r.tmin,r.hmax,r.hmin,r.wx,r.ws,r.wd,r.pr]:[]).concat(opt.smart?[r.wat,r.wpp,r.fdm]:[]).concat(opt.note?[r.memo||null]:[]).concat(opt.med?[r.med||null]:[]);
       });
       sheets.push({name:'일별 기록 '+tag,aoa:[head3].concat(rows3)});
     }
@@ -3481,13 +3489,13 @@ async function doExport(){
   var err=$('xErr');err.hidden=true;
   var fail=function(m){err.textContent=m;err.hidden=false;};
   var ids=xlChecked('xc'),what=xlChecked('xw'),houses=xlChecked('xh').map(Number);
-  var opt={info:what.indexOf('info')>=0,count:what.indexOf('count')>=0,temp:what.indexOf('temp')>=0,note:what.indexOf('note')>=0,sum:what.indexOf('sum')>=0,smart:what.indexOf('smart')>=0,houses:houses};
+  var opt={info:what.indexOf('info')>=0,count:what.indexOf('count')>=0,temp:what.indexOf('temp')>=0,note:what.indexOf('note')>=0,med:what.indexOf('med')>=0,sum:what.indexOf('sum')>=0,smart:what.indexOf('smart')>=0,houses:houses};
   if(!ids.length)return fail('내보낼 입식을 하나 이상 선택하세요.');
   if(!what.length)return fail('포함할 내용을 하나 이상 선택하세요.');
-  if(opt.count||opt.note||opt.sum){
+  if(opt.count||opt.note||opt.med||opt.sum){
     if(!houses.some(function(h){return h>0;})&&!opt.temp&&!opt.info)return fail('동을 하나 이상 선택하세요.');
   }
-  if(!houses.length&&(opt.count||opt.temp||opt.note||opt.sum))return fail('동을 하나 이상 선택하세요.');
+  if(!houses.length&&(opt.count||opt.temp||opt.note||opt.med||opt.sum))return fail('동을 하나 이상 선택하세요.');
   if(typeof XLSX==='undefined'){toast('엑셀 도구 불러오는 중…');try{await loadXlsx();}catch(e){}}
   if(typeof XLSX==='undefined')return fail('엑셀 파일을 만드는 도구를 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도하세요.');
   if(!S.dl)return fail('이 기기에서는 파일 저장을 사용할 수 없습니다.');
@@ -3700,7 +3708,7 @@ function bind(){
       saveDayField(Number(t.dataset.h),t.dataset.f,tv);return;
     }
     if(t.classList.contains('memo')){
-      var k='memo'+t.dataset.h;clearTimeout(timers[k]);saveDayField(Number(t.dataset.h),'memo',t.value);
+      var mf=t.dataset.f==='med'?'med':'memo',k=mf+t.dataset.h;clearTimeout(timers[k]);saveDayField(Number(t.dataset.h),mf,t.value);
     }
   });
   document.addEventListener('input',function(e){
@@ -3712,8 +3720,8 @@ function bind(){
     if(t&&(t.id==='fqIn'||(t.classList&&t.classList.contains('frem')))){feedRecalc();return;}
     if(t&&t.classList&&t.classList.contains('fal')){feedSumRefresh();return;}
     if(!t.classList||!t.classList.contains('memo'))return;
-    var k='memo'+t.dataset.h,h=Number(t.dataset.h),val=t.value;clearTimeout(timers[k]);
-    timers[k]=setTimeout(function(){saveDayField(h,'memo',val);},1200);
+    var mf=t.dataset.f==='med'?'med':'memo',k=mf+t.dataset.h,h=Number(t.dataset.h),val=t.value;clearTimeout(timers[k]);
+    timers[k]=setTimeout(function(){saveDayField(h,mf,val);},1200);
   });
 }
 
