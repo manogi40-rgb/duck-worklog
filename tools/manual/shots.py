@@ -41,6 +41,8 @@ async def main(only=None):
         if r: await r.check(); await pg.wait_for_timeout(300)
         await clip(pg,'23_feed',['#fcard'])
         await pg.fill('#fqIn',''); await pg.dispatch_event('#fqIn','input')
+        await clip(pg,'27a_med',['#mcard'])
+        await pg.click('[data-act="md-open"]'); await pg.wait_for_timeout(200)
         await pg.fill('#mdIn','전해질 2kg (음수)'); await pg.check('.mdh[value="2"]'); await pg.check('.mdh[value="3"]')
         await clip(pg,'27_med',['#mcard'])
         await pg.fill('#mdIn',''); await pg.uncheck('.mdh[value="2"]'); await pg.uncheck('.mdh[value="3"]')

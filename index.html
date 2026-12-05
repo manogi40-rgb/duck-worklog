@@ -171,6 +171,11 @@ body.tddrag{overflow:hidden}
 .memo{width:100%;min-height:68px;padding:10px 12px;resize:vertical;font-size:16px;line-height:1.45}
 .memo-label{font-size:13px;color:var(--muted);margin-bottom:-6px}
 .memo.med{min-height:48px}
+.medcard{padding:10px}
+.medcard .mdopen{width:100%;min-height:52px;font-size:18px;justify-content:center;gap:8px}
+.medcard .mdopen i{font-style:normal;color:var(--muted);transition:transform .15s}
+.medcard .mdopen.on i{transform:rotate(180deg)}
+.medcard #mdBody{padding:10px 4px 2px}
 .medcard .mdhs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}
 .medcard .mdhs .ck{padding:6px 10px}
 .medcard .mdok{width:100%;min-height:48px;font-size:17px}
@@ -642,7 +647,7 @@ function ageOf(c,d){return dayNum(d)-dayNum(c.stockDate)+1;}
 window.__wlBadge=function(){lastBadge=null;updateBadge();if(S.tab==='home')fillList();renderHeader();};
 var S={db:null,user:null,uid:null,canWrite:true,cycles:[],ready:false,cid:null,date:todayStr(),tab:'home',editId:null,delId:null,restore:null,dl:null,settings:null,imp:null,stale:false,cyclesDef:false,sync:{e:true,d:true},g:{ship:{},shipPending:{},mode:'house',metric:'temp',win:'all',cum:false,off:{},table:false,scope:'all',sel:[],color:{},cache:{},pending:{},selInit:false,mets:['drate','temp'],mark:'rot',preset:'base'},
   entries:new Map(),days:new Map(),filter:'all',unsubs:[],inKey:null,avgKey:null,status:'저장소 연결 중…',step:'start',dbg:{}};
-var VER='v41';
+var VER='v42';
 function dbgTxt(){var d=S.dbg,k,o=[VER];for(k in d)o.push(k+':'+d[k]);return o.join(' · ');}
 
 function cyc(){for(var i=0;i<S.cycles.length;i++){if(S.cycles[i].id===S.cid)return S.cycles[i];}return null;}
@@ -1276,12 +1281,12 @@ function feedTypeFor(h){
 function medLines(v){return String(v||'').split('\n').map(function(x){return x.trim();}).filter(Boolean);}
 function medCur(h){var key=S.cid+'_'+S.date+'_'+h;return Object.assign({},S.days.get(key)||{},pend[key]||{}).med||'';}
 function medCardHTML(){
-  return '<section class="card medcard" id="mcard"><h2>'+EM('💊')+'약품</h2>'+
+  return '<section class="card medcard" id="mcard"><button type="button" class="btn mdopen" data-act="md-open" aria-expanded="false" aria-controls="mdBody">'+EM('💊')+'약품 입력<i aria-hidden="true">▾</i></button><div id="mdBody" hidden>'+
     '<textarea class="memo med" id="mdIn" maxlength="200" placeholder="약품·영양제 이름과 양 (예: 비타민제 1L)" aria-label="약품"></textarea>'+
     '<div class="mdhs">'+HOUSES.map(function(h){return '<label class="ck"><input type="checkbox" class="mdh" value="'+h+'" aria-label="'+h+'동에 적용"><b style="color:var(--s'+h+')">'+h+'동</b></label>';}).join('')+
     '<button type="button" class="btn" data-act="md-all">전체</button></div>'+
     '<button type="button" class="btn primary mdok" data-act="md-add">'+EM('💊')+'입력</button>'+
-    '<div class="hint">적용할 동을 체크하고 입력을 누르면, 그 동 칸에 그날 약품으로 따로 표시됩니다. 잘못 넣었으면 동 칸의 ✕로 지웁니다.</div></section>';
+    '<div class="hint">적용할 동을 체크하고 입력을 누르면, 그 동 칸에 그날 약품으로 따로 표시됩니다. 잘못 넣었으면 동 칸의 ✕로 지웁니다.</div></div></section>';
 }
 function medAdd(){
   var tx=($('mdIn').value||'').replace(/\s+/g,' ').trim(),hs=Array.prototype.filter.call(document.querySelectorAll('.mdh'),function(x){return x.checked;}).map(function(x){return Number(x.value);});
@@ -1290,8 +1295,9 @@ function medAdd(){
   if(overAge()){toast(inShipDate(cyc())?'출하일('+dot(inShipDate(cyc()))+') 이후는 기록할 수 없습니다':'7주령(49일령)까지만 입력할 수 있습니다');return;}
   hs.forEach(function(h){var l=medLines(medCur(h));l.push(tx);saveDayField(h,'med',l.join('\n'));});
   $('mdIn').value='';document.querySelectorAll('.mdh').forEach(function(x){x.checked=false;});
-  setTimeout(renderInput,0);
+  medOpen(false);setTimeout(renderInput,0);
 }
+function medOpen(on){var b=$('mdBody'),t=document.querySelector('[data-act="md-open"]');if(!b)return;b.hidden=!on;if(t){t.setAttribute('aria-expanded',on?'true':'false');t.classList.toggle('on',!!on);}if(on){var i=$('mdIn');if(i&&!i.disabled)i.focus();}}
 function medDel(h,i){var l=medLines(medCur(h));if(i<0||i>=l.length)return;l.splice(i,1);saveDayField(h,'med',l.join('\n'));setTimeout(renderInput,0);}
 function feedCardHTML(){
   var rows=HOUSES.map(function(h){
@@ -3567,6 +3573,7 @@ function bind(){
       if(act==='form-toggle'){var fbd=$('formBody');openForm(!!(fbd&&fbd.hidden));return;}
       if(act==='fd-ok'){feedSave(Number(a.dataset.h));return;}
       if(act==='md-add'){medAdd();return;}
+      if(act==='md-open'){var mb2=$('mdBody');medOpen(!!(mb2&&mb2.hidden));return;}
       if(act==='md-all'){var mb=document.querySelectorAll('.mdh'),allOn=Array.prototype.every.call(mb,function(x){return x.checked;});mb.forEach(function(x){x.checked=!allOn;});return;}
       if(act==='md-del'){medDel(Number(a.dataset.h),Number(a.dataset.i));return;}
       if(act==='fpen'){S.fpen=Number(a.dataset.p);fpenRender();feedRecalc();return;}
