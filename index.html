@@ -636,7 +636,7 @@ function ageOf(c,d){return dayNum(d)-dayNum(c.stockDate)+1;}
 window.__wlBadge=function(){lastBadge=null;updateBadge();if(S.tab==='home')fillList();renderHeader();};
 var S={db:null,user:null,uid:null,canWrite:true,cycles:[],ready:false,cid:null,date:todayStr(),tab:'home',editId:null,delId:null,restore:null,dl:null,settings:null,imp:null,stale:false,cyclesDef:false,sync:{e:true,d:true},g:{ship:{},shipPending:{},mode:'house',metric:'temp',win:'all',cum:false,off:{},table:false,scope:'all',sel:[],color:{},cache:{},pending:{},selInit:false,mets:['drate','temp'],mark:'rot',preset:'base'},
   entries:new Map(),days:new Map(),filter:'all',unsubs:[],inKey:null,avgKey:null,status:'저장소 연결 중…',step:'start',dbg:{}};
-var VER='v38';
+var VER='v39';
 function dbgTxt(){var d=S.dbg,k,o=[VER];for(k in d)o.push(k+':'+d[k]);return o.join(' · ');}
 
 function cyc(){for(var i=0;i<S.cycles.length;i++){if(S.cycles[i].id===S.cid)return S.cycles[i];}return null;}
@@ -1275,15 +1275,17 @@ function feedCardHTML(){
       return '<label class="ck"><input type="radio" name="fts" value="'+f.k+'">'+f.label+'</label>';}).join('')+'</div>'+
     '<div class="scroll"><table class="tbl fdt"><thead><tr><th>동</th><th>배분</th><th>사육수</th><th>남은 재고(kg)</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+'<p class="hint" id="fpenNote" hidden></p>'+
     '<div class="hint" id="fsum"></div>'+
-    '<div class="hint">이번 입고를 받지 않는 동은 \'배분\' 체크를 풀면 남은 동끼리만 나눕니다(이 입식에서 계속 기억). 배분 결과가 아래 각 동 사료 칸에 표시되고, 동마다 고쳐서 맞춘 뒤 그 동의 확인을 누르면 기록됩니다.</div></div>'+
+    '<div class="hint">사료가 많이 남아 이번에 건너뛰는 동만 \'배분\' 체크를 푸세요. 남은 동끼리 나눕니다. 입고를 마치면(날짜를 바꿔도) 다시 전 동 체크로 돌아갑니다. 배분 결과가 아래 각 동 사료 칸에 표시되고, 동마다 고쳐서 맞춘 뒤 그 동의 확인을 누르면 기록됩니다.</div></div>'+
     '</section>';
 }
-/* 사료 배분에서 뺄 동: 입식마다 이 기기에 기억(읽기 없음) */
+/* 사료 배분에서 뺄 동: 기본은 전 동 배분. 이번 입고에서만 빼고, 입고를 마치거나 날짜·입식이 바뀌면 전 동 체크로 돌아간다(저장 안 함) */
 function fexGet(){
-  if(S.fexCid!==S.cid){S.fexCid=S.cid;S.fex={};try{(JSON.parse(lsGet('wl-fex-'+S.cid)||'[]')||[]).forEach(function(h){S.fex[h]=true;});}catch(e){}}
+  var k=S.cid+'|'+S.date;
+  if(S.fexKey!==k){S.fexKey=k;S.fex={};
+    if(!S.fexClean){S.fexClean=1;try{Object.keys(localStorage).forEach(function(x){if(x.indexOf('wl-fex-')===0)localStorage.removeItem(x);});}catch(e){}}}
   return S.fex;
 }
-function fexSet(h,off){var f=fexGet();if(off)f[h]=true;else delete f[h];lsSet('wl-fex-'+S.cid,JSON.stringify(Object.keys(f).map(Number)));}
+function fexSet(h,off){var f=fexGet();if(off)f[h]=true;else delete f[h];}
 function fexSync(){
   var f=fexGet();
   HOUSES.forEach(function(h){
@@ -1363,7 +1365,7 @@ function feedSave(h){
   S.ftSel=type;
   fi.value='';var row=fi.closest('.falrow');if(row)row.hidden=true;
   var left=Array.prototype.filter.call(document.querySelectorAll('.falrow'),function(x){return !x.hidden;}).length;
-  if(!left){$('fqIn').value='';document.querySelectorAll('.frem').forEach(function(x){x.value='';});$('fdet').hidden=true;}
+  if(!left){$('fqIn').value='';document.querySelectorAll('.frem').forEach(function(x){x.value='';});$('fdet').hidden=true;S.fex={};fexSync();}
   else feedSumRefresh();
 }
 /* 날짜 칸 표시: 26.11.19 (목) — 폰 기본 날짜칸은 연도가 길어 잘려서 직접 그린다 */
