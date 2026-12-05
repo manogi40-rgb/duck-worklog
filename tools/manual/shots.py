@@ -41,6 +41,9 @@ async def main(only=None):
         if r: await r.check(); await pg.wait_for_timeout(300)
         await clip(pg,'23_feed',['#fcard'])
         await pg.fill('#fqIn',''); await pg.dispatch_event('#fqIn','input')
+        await pg.fill('#mdIn','전해질 2kg (음수)'); await pg.check('.mdh[value="2"]'); await pg.check('.mdh[value="3"]')
+        await clip(pg,'27_med',['#mcard'])
+        await pg.fill('#mdIn',''); await pg.uncheck('.mdh[value="2"]'); await pg.uncheck('.mdh[value="3"]')
         # 분동 날
         await pg.fill('#dateIn','2026-11-26'); await pg.dispatch_event('#dateIn','change'); await pg.wait_for_timeout(800)
         await clip(pg,'25_mvbar',['#mvbar'])
