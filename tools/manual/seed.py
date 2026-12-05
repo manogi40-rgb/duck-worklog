@@ -59,9 +59,9 @@ def make_cycle(stock, total, end_day, split_day, shipped=None, base_t=0.0):
     return cid
 TERMS={'live':2150,'chick':1250,'feed':760,'feedLate':720,'eco':30,'otherSub':0}
 a=make_cycle(dt.date(2026,7,15),14500,42,14,shipped=dt.date(2026,8,25),base_t=24)
-store['settle'][a]={'c':a,'terms':TERMS,'ship':{'date':'2026-08-25','heads':14420,'weights':[11250,11080,10920,10870]},'etc':[]}
+store['settle'][a]={'c':a,'terms':TERMS,'ship':{'date':'2026-08-25','heads':14150,'weights':[11000,10950,10980,10935]},'etc':[]}
 b=make_cycle(dt.date(2026,9,10),15000,42,15,shipped=dt.date(2026,10,21),base_t=14)
-store['settle'][b]={'c':b,'terms':TERMS,'ship':{'date':'2026-10-21','heads':14980,'weights':[11630,11410,11520,11390]},'etc':[{'name':'약품비','amt':350000,'memo':'영양제'}]}
+store['settle'][b]={'c':b,'terms':TERMS,'ship':{'date':'2026-10-21','heads':14650,'weights':[11450,11400,11430,11428]},'etc':[{'name':'약품비','amt':350000,'memo':'영양제'}]}
 c=make_cycle(dt.date(2026,11,12),15000,24,15,base_t=3)
 store['settle'][c]={'c':c,'terms':TERMS}
 p='20270108_0'

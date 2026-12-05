@@ -175,6 +175,8 @@ body.tddrag{overflow:hidden}
 .aicard .aibtns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
 .aicard .aigo{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:64px;text-decoration:none;gap:0}
 .aicard .aigo b{font-size:19px}.aicard .aigo small{font-size:12px;color:var(--muted);font-weight:400}
+.aicard .aiperf{margin:6px 0 0}.aicard .aiperf small{color:var(--muted);font-weight:400}
+.aicard #aiStat{margin:4px 0 8px}
 .aicard .aicopy{width:100%;min-height:46px}
 .medcard{padding:10px}
 .medcard .mdopen{width:100%;min-height:52px;font-size:18px;justify-content:center;gap:8px}
@@ -652,7 +654,7 @@ function ageOf(c,d){return dayNum(d)-dayNum(c.stockDate)+1;}
 window.__wlBadge=function(){lastBadge=null;updateBadge();if(S.tab==='home')fillList();renderHeader();};
 var S={db:null,user:null,uid:null,canWrite:true,cycles:[],ready:false,cid:null,date:todayStr(),tab:'home',editId:null,delId:null,restore:null,dl:null,settings:null,imp:null,stale:false,cyclesDef:false,sync:{e:true,d:true},g:{ship:{},shipPending:{},mode:'house',metric:'temp',win:'all',cum:false,off:{},table:false,scope:'all',sel:[],color:{},cache:{},pending:{},selInit:false,mets:['drate','temp'],mark:'rot',preset:'base'},
   entries:new Map(),days:new Map(),filter:'all',unsubs:[],inKey:null,avgKey:null,status:'저장소 연결 중…',step:'start',dbg:{}};
-var VER='v43';
+var VER='v44';
 function dbgTxt(){var d=S.dbg,k,o=[VER];for(k in d)o.push(k+':'+d[k]);return o.join(' · ');}
 
 function cyc(){for(var i=0;i<S.cycles.length;i++){if(S.cycles[i].id===S.cid)return S.cycles[i];}return null;}
@@ -2747,16 +2749,16 @@ function cmpStore(cid){
     var m={},KEEP=['tmax','tmin','hmax','hmin','tm','tn','te','hm','hn','he','wat','fdm','rem'];
     src.entries.forEach(function(e){if(!e||!e.d||e.h==null||!e.t)return;var k=e.d+'|'+e.h+'|'+e.t;m[k]=(m[k]||0)+(Number(e.q)||0);});
     var ds=src.days.map(function(d){
-      if(!d||!d.d||d.h==null)return null;var o={d:d.d,h:d.h};if(d.rot===true)o.rot=true;if(d.hk===true)o.hk=true;if(d.mv===true)o.mv=true;
+      if(!d||!d.d||d.h==null)return null;var o={d:d.d,h:d.h};if(d.rot===true)o.rot=true;if(d.hk===true)o.hk=true;if(d.mv===true)o.mv=true;if(isNum(d.hkg))o.hkg=d.hkg;if(d.med&&String(d.med).trim())o.med=String(d.med);
       KEEP.forEach(function(f){if(isNum(d[f]))o[f]=d[f];});return o;
     }).filter(Boolean);
-    lsSet('wl-g-'+cid,JSON.stringify({v:2,e:Object.keys(m).map(function(k){var p=k.split('|');return [p[0],Number(p[1]),p[2],Math.round(m[k]*10)/10];}),d:ds,ship:si}));
+    lsSet('wl-g-'+cid,JSON.stringify({v:3,e:Object.keys(m).map(function(k){var p=k.split('|');return [p[0],Number(p[1]),p[2],Math.round(m[k]*10)/10];}),d:ds,ship:si}));
   }catch(e){}
 }
 function cmpLoad(cid){
   try{
     var o=JSON.parse(lsGet('wl-g-'+cid)||'null');
-    if(!o||o.v!==2||!Array.isArray(o.e)||!Array.isArray(o.d))return null;
+    if(!o||o.v!==3||!Array.isArray(o.e)||!Array.isArray(o.d))return null;
     return {src:{ls:true,entries:o.e.map(function(a){return {d:a[0],h:a[1],t:a[2],q:a[3]};}),days:o.d},ship:o.ship||null};
   }catch(e){return null;}
 }
@@ -3174,14 +3176,90 @@ function renderGraph(){
   }
   pane.innerHTML='<div class="card">'+ctl+legend+cap+body+(cm&&S.cycles.length>=2?cycSummaryHTML():'')+'</div>'+
     aiCardHTML()+'<section class="card" id="evCard">'+effectHTML(cm)+'</section>';
+  aiPrep();aiStat();
   if(GH){bindGraphHover();if(g.dayA!=null&&GH.ages.indexOf(g.dayA)>=0)showDay(g.dayA);else dayHint();}
 }
 /* ---- AI 분석용 복사: 이미 받아 둔 자료로 글을 만들어 복사만 한다(읽기 없음). 드드(Claude)·딥시크·제미나이 앱에 붙여 넣어 쓴다 ---- */
 var AIS=[{k:'claude',label:'드드',sub:'Claude',url:'https://claude.ai/new'},{k:'deepseek',label:'딥시크',sub:'DeepSeek',url:'https://chat.deepseek.com/'},{k:'gemini',label:'제미나이',sub:'Gemini',url:'https://gemini.google.com/app'}];
+/* 출하 성적·지난 파트 비교(사장님만): 정산 문서는 이미 받아 둔 것(S.settleAll)을 쓰고,
+   지난 파트 기록은 그래프 비교와 같은 저장소(S.g.cache, 출하한 파트는 이 기기에 저장)를 함께 쓴다 → 파트마다 처음 한 번만 읽는다 */
+var AI_MAXP=6;
+function aiPerfOn(){return isOwner()&&S.aiPerf!==false;}
+function aiParts(){
+  var c=cyc();if(!c||!S.settleAll)return [];
+  return S.cycles.filter(function(x){if(x.id===c.id||x.stockDate>=c.stockDate)return false;var si=S.settleAll[x.id]?shipFrom(S.settleAll[x.id]):null;return !!(si&&si.date&&si.heads&&si.W>0);})
+    .sort(function(a,b){return a.stockDate<b.stockDate?1:-1;}).slice(0,AI_MAXP);
+}
+function aiPrep(){
+  if(!aiPerfOn()||!S.db||!S.settleAll)return;
+  var g=S.g;
+  aiParts().forEach(function(x){
+    var cid=x.id;if(g.cache[cid]||g.pending[cid])return;
+    var st=cmpLoad(cid);if(st){g.cache[cid]=st.src;return;}
+    g.pending[cid]=true;aiStat();
+    Promise.all([S.db.collection('entries').where('c','==',cid).get(),S.db.collection('days').where('c','==',cid).get()])
+      .then(function(r){g.cache[cid]={entries:r[0].docs.map(function(d){return d.data();}),days:r[1].docs.map(function(d){return d.data();})};cmpStore(cid);})
+      .catch(function(){g.cache[cid]={entries:[],days:[],err:true};})
+      .then(function(){delete g.pending[cid];aiStat();});
+  });
+}
+function aiStat(){
+  var el=$('aiStat');if(!el)return;
+  if(!aiPerfOn()){el.textContent='';return;}
+  if(!S.settleAll){el.textContent='정산 자료 불러오는 중…';return;}
+  var ps=aiParts(),wait=ps.filter(function(x){return !cycSrc(x.id);}).length;
+  el.textContent=!ps.length?'비교할 지난 파트(출하 정산 입력된 것)가 아직 없습니다':wait?'지난 파트 자료 준비 중… ('+(ps.length-wait)+'/'+ps.length+', 처음 한 번만)':'지난 파트 '+ps.length+'개 비교 자료 준비됨';
+}
+function aiPerf(c,src){
+  var T=cycTotals(c,src,HOUSES),docT=T.doc||0,sd=S.settleAll&&S.settleAll[c.id],si=sd?shipFrom(sd):null;
+  if(si&&!(si.date&&si.heads&&si.W>0))si=null;
+  var wk={};Object.keys(T.by).forEach(function(d){var w=Math.floor((ageOf(c,d)-1)/7)+1;if(w<1)return;wk[w]=(wk[w]||0)+T.by[d].cull+T.by[d].dead;});
+  var feedTo=0;(src.entries||[]).forEach(function(e){if(e&&e.t==='feed'&&e.d&&(!si||e.d<=si.date))feedTo+=Number(e.q)||0;}); /* 입식 전에 미리 받은 사료도 포함(정산과 같게) */
+  var rot={},hk={},hkg=0,meds={},mv=null,tmins=[];
+  (src.days||[]).forEach(function(dd){if(!dd||!dd.d||dd.d<c.stockDate)return;
+    if(si&&dd.d>si.date)return;
+    if(dd.h===0){var t=thv(dd,'tmin');if(isNum(t))tmins.push(t);return;}
+    if(dd.rot===true)rot[dd.d]=1;if(dd.hk===true){hk[dd.d]=1;hkg+=Number(dd.hkg)||0;}
+    if(dd.mv===true&&(!mv||dd.d<mv))mv=dd.d;
+    medLines(dd.med).forEach(function(m){meds[m]=1;});});
+  var pct=function(v){return docT>0?(Math.round(v/docT*1000)/10)+'%':'–';};
+  var p=[];
+  p.push('입식 '+dot(c.stockDate)+'('+Number(c.stockDate.slice(5,7))+'월)');
+  p.push('서류 '+fmt(docT)+'마리');
+  if(mv)p.push('분동 '+ageOf(c,mv)+'일령');
+  if(si)p.push('출하 '+dot(si.date)+'('+ageOf(c,si.date)+'일령) '+fmt(si.heads)+'마리');
+  if(si&&Number(c.total)>0)p.push('육성율 '+(Math.round(si.heads/Number(c.total)*1000)/10)+'%');
+  p.push('도태 '+fmt(T.tot.cull)+'·폐사 '+fmt(T.tot.dead)+' (도태+폐사율 '+pct(T.tot.cull+T.tot.dead)+')');
+  var ws=Object.keys(wk).map(Number).sort(function(a,b){return a-b;});
+  if(ws.length)p.push('주별 도태+폐사율 '+ws.map(function(w){return w+'주 '+pct(wk[w]);}).join(', '));
+  if(si){p.push('출하 중량 '+fmt(Math.round(si.W))+'kg · 평체 '+(Math.round(si.W/si.heads*100)/100)+'kg');
+    p.push('사료 '+fmt(Math.round(feedTo))+'kg · 출하 마리당 사료 '+(Math.round(feedTo/si.heads*100)/100)+'kg · 사료요구율 '+(Math.round(feedTo/si.W*100)/100));}
+  else p.push('사료 누계 '+fmt(Math.round(feedTo))+'kg');
+  var nr=Object.keys(rot).length,nh=Object.keys(hk).length;
+  if(nr||nh)p.push('로터리 '+nr+'일 · 왕겨 '+nh+'일'+(hkg?' '+fmt(hkg)+'kg':''));
+  var ml=Object.keys(meds);if(ml.length)p.push('약품: '+ml.slice(0,12).join(', '));
+  if(tmins.length)p.push('바깥 최저기온 평균 '+(Math.round(tmins.reduce(function(a,b){return a+b;},0)/tmins.length*10)/10)+'℃');
+  return {line:p.join(' · '),ship:!!si};
+}
+function aiPerfText(c){
+  if(!aiPerfOn()||!S.settleAll)return [];
+  var L=[],cur=aiPerf(c,cycSrc(c.id)),ps=aiParts();
+  L.push('');
+  L.push('[이번 파트 '+(cur.ship?'출하 성적':'지금까지')+']');
+  L.push('- '+cur.line);
+  if(ps.length){
+    L.push('[지난 파트 출하 성적 — 비교용, 최근 것부터]');
+    var miss=0;
+    ps.forEach(function(x){var src=cycSrc(x.id);if(!src||src.err){miss++;return;}L.push('- '+aiPerf(x,src).line);});
+    if(miss)L.push('(지난 파트 '+miss+'개는 자료를 아직 못 불러와 빠짐)');
+  }
+  return L;
+}
 function aiCardHTML(){
   var n=S.aiDays==null?7:S.aiDays;
   return '<section class="card aicard" id="aiCard"><h2>'+EM('🤖')+'AI 분석 맡기기</h2>'+
     '<div class="seg" role="group" aria-label="보낼 기간">'+[[3,'최근 3일'],[7,'최근 7일'],[0,'파트 전체']].map(function(x){return '<button type="button" data-aid="'+x[0]+'" aria-pressed="'+(n===x[0])+'">'+x[1]+'</button>';}).join('')+'</div>'+
+    (isOwner()?'<label class="ck aiperf"><input type="checkbox" id="aiPerf"'+(S.aiPerf!==false?' checked':'')+'>출하 성적·지난 파트 넣기</label><p class="hint" id="aiStat"></p>':'')+
     '<div class="aibtns">'+AIS.map(function(a){return '<a class="btn aigo" data-ai="'+a.k+'" href="'+a.url+'" target="_blank" rel="noopener"><b>'+a.label+'</b><small>'+a.sub+'</small></a>';}).join('')+'</div>'+
     '<button type="button" class="btn aicopy" data-act="ai-copy">'+EM('📋')+'자료만 복사</button>'+
     '<p class="hint">AI 이름을 누르면 자료와 질문이 복사되고 그 AI가 열립니다. 입력칸을 길게 눌러 <b>붙여넣기</b> 후 보내세요. 같은 자료를 세 AI에 넣어 답을 비교해 보세요. AI의 원인 설명은 틀릴 수 있으니 살펴볼 것으로만 보세요.</p></section>';
@@ -3207,6 +3285,8 @@ function aiText(){
   L.push('2) 그 변화의 원인으로 짐작되는 것(로터리·왕겨 작업, 날씨·온도, 분동, 약품, 질병 가능성 등)을 알려 주세요. 확실하지 않으면 추측이라고 표시해 주세요.');
   L.push('3) 오늘 축사에서 꼭 살펴볼 것을 3가지 이내로 알려 주세요.');
   L.push('4) 자료가 부족하거나 이상해 보이는 곳(입력 빠짐 등)도 알려 주세요.');
+  var perf=aiPerfText(c);
+  if(perf.length)L.push('5) 맨 아래 출하 성적을 보고, 지난 파트들과 비교해 이번 파트가 어떻게 가고 있는지, 그리고 폐사·평체·요구율이 좋거나 나빴던 파트는 어떤 일(계절·온도, 분동 일령, 로터리·왕겨, 약품, 주별 폐사 흐름)과 관련 있어 보이는지 알려 주세요.');
   L.push('');
   L.push('[농장 설명]');
   L.push('- 5개 동. 면적 1동 '+AREAS[0]+'평, 2동 '+AREAS[1]+'평, 3동 '+AREAS[2]+'평, 4동 '+AREAS[3]+'평, 5동 '+AREAS[4]+'평. 보통 42일령 전후 출하.');
@@ -3248,7 +3328,7 @@ function aiText(){
       L.push('  '+h+'동'+pen+': '+p.join(' · '));
     });
   }
-  return L.join('\n');
+  return L.concat(perf).join('\n');
 }
 function aiGo(k){
   var tx=aiText();if(!tx){toast('보낼 자료가 없습니다');return false;}
@@ -3838,6 +3918,7 @@ function bind(){
   });
   document.addEventListener('input',function(e){
     var t=e.target;
+    if(t&&t.id==='aiPerf'){S.aiPerf=!!t.checked;aiPrep();aiStat();return;}
     if(t&&t.id==='tdSrch'){clearTimeout(timers.srch);timers.srch=setTimeout(renderSearch,200);return;}
     if(t&&t.id==='nTotal'){updatePrev();return;}
     if(t&&t.id==='nExtra'){updatePrev();return;}
