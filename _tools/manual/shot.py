@@ -1,7 +1,7 @@
 import json,sys,asyncio
 from playwright.async_api import async_playwright
-SEED=open('/home/claude/duck-worklog/tools/manual/seed.json').read()
-MOCK=open('/home/claude/duck-worklog/tools/manual/mock.js').read()
+SEED=open('/home/claude/duck-worklog/_tools/manual/seed.json').read()
+MOCK=open('/home/claude/duck-worklog/_tools/manual/mock.js').read()
 APP='file:///home/claude/duck-worklog/index.html'
 async def page_for(b,email='ma.nogi40@gmail.com',h=844):
     ctx=await b.new_context(viewport={'width':390,'height':h},device_scale_factor=2,locale='ko-KR',timezone_id='Asia/Seoul',has_touch=True,is_mobile=True)

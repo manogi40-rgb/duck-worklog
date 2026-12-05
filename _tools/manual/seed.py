@@ -73,5 +73,5 @@ store['usage']['__TODAY__']={'total':8350,'by':{'owner':6100,'staff':2250}}
 store['todos']['t1']={'side':'o2s','text':'4동 급수라인 청소','done':False,'at':1764900000000,'by':'owner','h':4}
 store['todos']['t2']={'side':'o2s','text':'왕겨 300kg 2동에 깔기','done':False,'at':1764900000000,'by':'owner','h':2}
 store['todos']['t3']={'side':'s2o','text':'소독약 주문 필요','done':False,'at':1764900000000,'by':'staff','h':0}
-open('/home/claude/duck-worklog/tools/manual/seed.json','w').write(json.dumps(store,ensure_ascii=False))
+open('/home/claude/duck-worklog/_tools/manual/seed.json','w').write(json.dumps(store,ensure_ascii=False))
 print(a,b,c,len(store['entries']),len(store['days']))
