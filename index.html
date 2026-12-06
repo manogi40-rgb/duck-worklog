@@ -675,7 +675,7 @@ function ageOf(c,d){return dayNum(d)-dayNum(c.stockDate)+1;}
 window.__wlBadge=function(){lastBadge=null;updateBadge();if(S.tab==='home')fillList();renderHeader();};
 var S={db:null,user:null,uid:null,canWrite:true,cycles:[],ready:false,cid:null,date:todayStr(),tab:'home',editId:null,delId:null,restore:null,dl:null,settings:null,imp:null,stale:false,cyclesDef:false,sync:{e:true,d:true},g:{ship:{},shipPending:{},mode:'house',metric:'temp',win:'all',cum:false,off:{},table:false,scope:'all',sel:[],color:{},cache:{},pending:{},selInit:false,mets:['drate','temp'],mark:'rot',preset:'base'},
   entries:new Map(),days:new Map(),filter:'all',unsubs:[],inKey:null,avgKey:null,status:'저장소 연결 중…',step:'start',dbg:{}};
-var VER='v46';
+var VER='v47';
 function dbgTxt(){var d=S.dbg,k,o=[VER];for(k in d)o.push(k+':'+d[k]);return o.join(' · ');}
 
 function cyc(){for(var i=0;i<S.cycles.length;i++){if(S.cycles[i].id===S.cid)return S.cycles[i];}return null;}
@@ -1867,8 +1867,7 @@ function renderUsage(){
   box.innerHTML='<h2>'+IC('stats')+'오늘 읽기 사용량 <span class="hint">(추정)</span></h2>'+
     '<div style="height:10px;border-radius:6px;background:var(--line);overflow:hidden"><div style="height:100%;width:'+Math.min(100,pct).toFixed(1)+'%;background:'+(hot?'var(--bad)':'var(--accent)')+'"></div></div>'+
     '<div><b>약 '+fmt(Math.round(tot))+'</b> / '+fmt(QUOTA)+' 건 ('+pct.toFixed(1)+'%)</div>'+
-    '<p class="hint" style="margin:0">사장님 '+fmt(ow)+' · 직원 '+fmt(st)+' · 아직 올리지 않은 이 기기분 '+fmt(pend)+'</p>'+
-    '<p class="hint" style="margin:0">모든 기기가 읽은 기록 수를 합친 추정값이며, 한국 시간 오후 5시경 0부터 다시 시작합니다. 90%를 넘으면 맨 위에 경고가 뜹니다. 정확한 값은 Firebase 콘솔의 사용량 탭에서 확인하세요.</p>';
+    '<p class="hint" style="margin:0">사장님 '+fmt(ow)+' · 직원 '+fmt(st)+' · 아직 올리지 않은 이 기기분 '+fmt(pend)+'</p>';
 }
 function renderHome(){
   var pane=$('pane-home');
