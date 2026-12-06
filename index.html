@@ -187,8 +187,17 @@ body.tddrag{overflow:hidden}
 .supleft{display:flex;flex-direction:column;align-items:flex-end;flex:none}.supleft b{font-size:24px;font-family:var(--font-display)}.supleft small{color:var(--muted);font-size:12px}
 .supitem.empty .supleft b{color:var(--bad,#e5484d)}
 .supbtns .btn{flex:1}
+.mbtns .btn{padding-left:4px;padding-right:4px;font-size:14px}
+.supleft b.won{font-size:19px}
+.msum{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;color:var(--muted)}.msum b{color:var(--ink)}
+.suphist .mlog li{grid-template-columns:auto minmax(0,1fr) auto auto;align-items:start}
+.mlog .lx{min-width:0;overflow-wrap:anywhere}.mlog .lx b{font-weight:600}
+.mlog .la{white-space:nowrap;font-weight:700}
+.mlog li.lt-fix .lx b{color:var(--bad)}.mlog li.lt-svc .lx b{color:var(--accent)}.mlog li.lt-buy .lx b{color:var(--good)}
 .supform{display:flex;flex-direction:column;gap:8px;border-top:1px dashed var(--line);padding-top:8px}
-.supform select{height:46px;width:100%}
+.supform [hidden]{display:none!important}
+.supform .nrow2:has(>[hidden]){grid-template-columns:1fr}
+.supform select{height:46px;width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 10px;font-size:15px}
 .suphist ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
 .suphist li{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:14px}
 .suphist li span:first-child{color:var(--muted)}.suphist li.hb span:nth-child(2){color:var(--good,#3fb950)}
@@ -675,7 +684,7 @@ function ageOf(c,d){return dayNum(d)-dayNum(c.stockDate)+1;}
 window.__wlBadge=function(){lastBadge=null;updateBadge();if(S.tab==='home')fillList();renderHeader();};
 var S={db:null,user:null,uid:null,canWrite:true,cycles:[],ready:false,cid:null,date:todayStr(),tab:'home',editId:null,delId:null,restore:null,dl:null,settings:null,imp:null,stale:false,cyclesDef:false,sync:{e:true,d:true},g:{ship:{},shipPending:{},mode:'house',metric:'temp',win:'all',cum:false,off:{},table:false,scope:'all',sel:[],color:{},cache:{},pending:{},selInit:false,mets:['drate','temp'],mark:'rot',preset:'base'},
   entries:new Map(),days:new Map(),filter:'all',unsubs:[],inKey:null,avgKey:null,status:'저장소 연결 중…',step:'start',dbg:{}};
-var VER='v47';
+var VER='v48';
 function dbgTxt(){var d=S.dbg,k,o=[VER];for(k in d)o.push(k+':'+d[k]);return o.join(' · ');}
 
 function cyc(){for(var i=0;i<S.cycles.length;i++){if(S.cycles[i].id===S.cid)return S.cycles[i];}return null;}
@@ -2115,7 +2124,7 @@ async function cleanLegacyBackups(){
 }
 /* ---------- 농장 소모비품 현황 (사장님만) ----------
    문서 하나(settings/supplies)에 모두 담는다 → 창을 열 때 1번만 읽고, 고칠 때는 최신을 1번 읽고 1번 쓴다(다른 기기와 겹쳐도 안 지워지게) */
-var SUPC=[{k:'eq',name:'장비',ic:'🚜',ex:'굴삭기, 트랙터…'},{k:'mach',name:'기계장치',ic:'⚙️',ex:'온풍기, 관정모터…'},{k:'cons',name:'소모품',ic:'🔩',ex:'전구, 콘센트, 타이…'}];
+var SUPC=[{k:'eq',name:'장비',ic:'🚜',ex:'굴삭기, 트랙터… 장비마다 부품·정비·수리 가계부'},{k:'mach',name:'기계장치',ic:'⚙️',ex:'온풍기, 관정모터… 기계마다 부품·정비·수리 가계부'},{k:'cons',name:'소모품',ic:'🔩',ex:'전구, 콘센트, 타이… 구매·남은 수량'}];
 function supRef(){return S.db.doc('settings/supplies');}
 function supLeft(it){var b=(it.buys||[]).reduce(function(a,x){return a+(Number(x.q)||0);},0),u=(it.uses||[]).reduce(function(a,x){return a+(Number(x.q)||0);},0);return Math.round((b-u)*100)/100;}
 function supLastBuy(it){var l=null;(it.buys||[]).forEach(function(x){if(!l||String(x.d)>=String(l.d))l=x;});return l;}
@@ -2138,11 +2147,11 @@ function supRender(){
   var h='<div class="seg" role="group" aria-label="분류">'+[{k:'all',name:'전체',ic:'📋'}].concat(SUPC).map(function(c){
     var n=c.k==='all'?ids.length:ids.filter(function(i){return items[i].cat===c.k;}).length;
     return '<button type="button" data-supcat="'+c.k+'" aria-pressed="'+(cat===c.k)+'">'+EM(c.ic)+c.name+' '+n+'</button>';}).join('')+'</div>';
-  h+='<input type="search" id="supQ" placeholder="품목 이름·구매처 찾기" value="'+esc(S.supQ||'')+'" aria-label="품목 찾기">';
-  h+=S.supAct==='new'?supNewHTML():'<button type="button" class="btn primary supnewb" data-act="sup-new">'+EM('➕')+'새 품목 등록</button>';
+  h+='<input type="search" id="supQ" placeholder="이름·구매처·정비 내용 찾기" value="'+esc(S.supQ||'')+'" aria-label="품목 찾기">';
+  h+=S.supAct==='new'?supNewHTML():'<button type="button" class="btn primary supnewb" data-act="sup-new">'+EM('➕')+'새 장비·품목 등록</button>';
   SUPC.forEach(function(c){
     if(cat!=='all'&&cat!==c.k)return;
-    var list=ids.filter(function(i){var it=items[i];if(it.cat!==c.k)return false;if(!q)return true;var lb=supLastBuy(it);return String(it.name).toLowerCase().indexOf(q)>=0||(it.buys||[]).some(function(x){return String(x.shop||'').toLowerCase().indexOf(q)>=0;});})
+    var list=ids.filter(function(i){var it=items[i];if(it.cat!==c.k)return false;if(!q)return true;var lb=supLastBuy(it);return String(it.name).toLowerCase().indexOf(q)>=0||(it.buys||[]).some(function(x){return String(x.shop||'').toLowerCase().indexOf(q)>=0;})||(supIsMach(it)&&supLogs(it).some(function(x){return [x.title,x.part,x.shop,x.memo].join(' ').toLowerCase().indexOf(q)>=0;}));})
       .sort(function(a,b){return String(items[a].name).localeCompare(String(items[b].name),'ko');});
     h+='<h3 class="supcath">'+EM(c.ic)+c.name+' <small>'+c.ex+'</small></h3>';
     if(!list.length){h+='<p class="hint">'+(q?'찾는 품목이 없습니다':'등록된 품목이 없습니다')+'</p>';return;}
@@ -2151,13 +2160,13 @@ function supRender(){
   b.innerHTML=h;
 }
 function supNewHTML(){
-  var t=todayStr();
-  return '<div class="supform"><b>'+EM('➕')+'새 품목</b>'+
-    '<label class="nfield">분류<select id="snCat">'+SUPC.map(function(c){return '<option value="'+c.k+'"'+((S.supCat===c.k)?' selected':'')+'>'+c.name+' ('+c.ex+')</option>';}).join('')+'</select></label>'+
-    '<div class="nrow2"><label class="nfield">이름<input type="text" id="snName" maxlength="40" placeholder="예: LED 전구 20W"></label>'+
-    '<label class="nfield">단위<input type="text" id="snUnit" maxlength="6" value="개" placeholder="개, 대, m"></label></div>'+
-    supBuyFields('sn',t)+
-    '<label class="nfield">메모<input type="text" id="snMemo" maxlength="80" placeholder="규격, 보관 위치 등 (선택)"></label>'+
+  var t=todayStr(),dc=(S.supCat&&S.supCat!=='all')?S.supCat:'eq',mc=dc==='eq'||dc==='mach';
+  return '<div class="supform"><b>'+EM('➕')+'새 장비·품목</b>'+
+    '<label class="nfield">분류<select id="snCat">'+SUPC.map(function(c){return '<option value="'+c.k+'"'+((dc===c.k)?' selected':'')+'>'+c.name+'</option>';}).join('')+'</select></label>'+
+    '<div class="nrow2"><label class="nfield">이름<input type="text" id="snName" maxlength="40" placeholder="예: 굴삭기 DX55, LED 전구 20W"></label>'+
+    '<label class="nfield" id="snUnitL"'+(mc?' hidden':'')+'>단위<input type="text" id="snUnit" maxlength="6" value="개" placeholder="개, 대, m"></label></div>'+
+    '<div id="snBuy"'+(mc?' hidden':'')+'>'+supBuyFields('sn',t)+'</div>'+
+    '<label class="nfield">메모<input type="text" id="snMemo" maxlength="80" placeholder="모델·구입 연도, 규격, 보관 위치 등 (선택)"></label>'+
     '<p class="err" id="snErr" hidden></p>'+
     '<div class="cyc-btns"><button type="button" class="btn primary" data-act="sup-new-save">'+EM('💾')+'등록</button><button type="button" class="btn" data-act="sup-cancel">취소</button></div></div>';
 }
@@ -2168,6 +2177,7 @@ function supBuyFields(p,t){
     '<label class="nfield">구매처<input type="text" id="'+p+'Shop" maxlength="30" placeholder="예: ○○철물"></label></div>';
 }
 function supItemHTML(id,it){
+  if(supIsMach(it))return supMachHTML(id,it);
   var left=supLeft(it),lb=supLastBuy(it),u=esc(it.unit||'개'),open=S.supOpenId===id,act=open?S.supAct:null;
   var h='<div class="supitem'+(left<=0?' empty':'')+'"><button type="button" class="supsum" data-act="sup-toggle" data-sid="'+id+'" aria-expanded="'+open+'">'+
     '<span class="supname"><b>'+esc(it.name)+'</b>'+(lb?'<small>최근 구매 '+dot(lb.d)+' · '+fmtN(Number(lb.q)||0)+u+(isNum(lb.price)?' · '+fmt(lb.price)+'원':'')+(lb.shop?' · '+esc(lb.shop):'')+'</small>':'')+'</span>'+
@@ -2191,6 +2201,69 @@ function supItemHTML(id,it){
   }
   return h+'</div>';
 }
+/* 장비·기계장치: 한 대마다 가계부(logs). 종류 buy=부품 구입, svc=정비·교체, fix=수리
+   부품 구입한 수량에서 정비 때 쓴 수량을 빼서 '보유 부품'을 보여 준다 */
+var LOGT={buy:{n:'부품 구입',ic:'🛒'},svc:{n:'정비·교체',ic:'🔧'},fix:{n:'수리',ic:'🛠️'}};
+function supIsMach(it){return it&&(it.cat==='eq'||it.cat==='mach');}
+function supLogs(it){
+  if(Array.isArray(it.logs))return it.logs;
+  var l=[];(it.buys||[]).forEach(function(x){var o={t:'buy',d:x.d,part:it.name,q:x.q};if(isNum(x.price))o.amt=x.price;if(x.shop)o.shop=x.shop;l.push(o);});
+  (it.uses||[]).forEach(function(x){l.push({t:'svc',d:x.d,title:x.memo||'부품 사용',part:it.name,q:x.q});});
+  return l;
+}
+function supParts(it){var m={};supLogs(it).forEach(function(x){if(!x.part)return;var k=String(x.part);if(!(k in m))m[k]=0;if(x.t==='buy')m[k]+=Number(x.q)||0;else if(x.t==='svc')m[k]-=Number(x.q)||0;});return m;}
+function supMachHTML(id,it){
+  var logs=supLogs(it),open=S.supOpenId===id,act=open?S.supAct:null,yr=todayStr().slice(0,4);
+  var tot=0,ytot=0,last=null;logs.forEach(function(x){var a=Number(x.amt)||0;tot+=a;if(String(x.d).slice(0,4)===yr)ytot+=a;if(x.t!=='buy'&&(!last||String(x.d)>=String(last.d)))last=x;});
+  var h='<div class="supitem mach"><button type="button" class="supsum" data-act="sup-toggle" data-sid="'+id+'" aria-expanded="'+open+'">'+
+    '<span class="supname"><b>'+esc(it.name)+'</b>'+(last?'<small>최근 '+LOGT[last.t].n+' '+dot(last.d)+' · '+esc(last.title||'')+'</small>':'<small>정비·수리 기록 없음</small>')+'</span>'+
+    '<span class="supleft"><b class="won">'+fmt(ytot)+'</b><small>올해 지출(원)</small></span></button>';
+  h+='<div class="cyc-btns supbtns mbtns">'+['buy','svc','fix'].map(function(k){return '<button type="button" class="btn" data-act="sup-log" data-k="'+k+'" data-sid="'+id+'">'+EM(LOGT[k].ic)+LOGT[k].n+'</button>';}).join('')+'</div>';
+  if(open&&act&&LOGT[act])h+=supLogForm(id,it,act);
+  if(open&&!act){
+    var parts=supParts(it),pk=Object.keys(parts).filter(function(k){return parts[k]>0;});
+    var sum={buy:0,svc:0,fix:0};logs.forEach(function(x){if(sum[x.t]!=null)sum[x.t]+=Number(x.amt)||0;});
+    var hist=logs.map(function(x,i){return {x:x,i:i};}).sort(function(a,b){return String(b.x.d).localeCompare(String(a.x.d))||b.i-a.i;});
+    h+='<div class="suphist">'+(it.memo?'<p class="hint">메모: '+esc(it.memo)+'</p>':'')+
+      '<div class="msum"><span>전체 지출 <b>'+fmt(tot)+'원</b></span><span>'+EM('🛒')+'부품 '+fmt(sum.buy)+'</span><span>'+EM('🔧')+'정비 '+fmt(sum.svc)+'</span><span>'+EM('🛠️')+'수리 '+fmt(sum.fix)+'</span></div>'+
+      (pk.length?'<p class="hint">보유 부품: '+pk.map(function(k){return esc(k)+' '+fmtN(parts[k])+'개';}).join(' · ')+'</p>':'')+
+      (hist.length?'<ul class="mlog">'+hist.map(function(r){var x=r.x,t=LOGT[x.t]||LOGT.svc;
+        var desc=[x.title,x.part?(x.part+(isNum(x.q)?' '+fmtN(x.q)+'개':'')):'',x.shop,isNum(x.hr)?fmtN(x.hr)+'시간':'',x.memo].filter(Boolean).map(esc).join(' · ');
+        return '<li class="lt-'+x.t+'"><span class="ld">'+dot(x.d)+'</span><span class="lx"><b>'+EM(t.ic)+t.n+'</b> '+desc+'</span><span class="la">'+(isNum(x.amt)?fmt(x.amt)+'원':'')+'</span>'+
+          '<button type="button" class="btn" data-act="sup-ldel" data-sid="'+id+'" data-i="'+r.i+'" aria-label="이 기록 지우기">✕</button></li>';}).join('')+'</ul>':'<p class="hint">기록이 없습니다. 위 버튼으로 부품 구입·정비·수리를 적어 주세요.</p>')+
+      (S.supDel===id?'<div class="confirm"><p class="err">이 장비와 모든 기록을 지웁니다. 되돌릴 수 없습니다.</p><div class="cyc-btns"><button type="button" class="btn danger" data-act="sup-del-do" data-sid="'+id+'">지웁니다</button><button type="button" class="btn" data-act="sup-del-no">취소</button></div></div>':
+        '<button type="button" class="btn danger" data-act="sup-del" data-sid="'+id+'">'+EM('🗑️')+'장비 삭제</button>')+'</div>';
+  }
+  return h+'</div>';
+}
+function supLogForm(id,it,k){
+  var t=LOGT[k],parts=supParts(it),pk=Object.keys(parts).filter(function(x){return parts[x]>0;});
+  var h='<div class="supform"><b>'+EM(t.ic)+esc(it.name)+' · '+t.n+'</b>'+
+    '<div class="nrow2"><label class="nfield">날짜<input type="date" id="slDate" value="'+todayStr()+'"></label>'+
+    '<label class="nfield">금액(원)<input type="text" id="slAmt" inputmode="numeric" placeholder="'+(k==='buy'?'부품값':k==='svc'?'부품·공임 (없으면 비움)':'수리비')+'"></label></div>';
+  if(k==='buy')h+='<div class="nrow2"><label class="nfield">부품 이름<input type="text" id="slPart" maxlength="40" placeholder="예: 엔진오일 필터"></label><label class="nfield">수량<input type="text" id="slQty" inputmode="decimal" value="1"></label></div>'+
+    '<label class="nfield">구입처<input type="text" id="slShop" maxlength="30" placeholder="예: ○○농기계"></label>';
+  else{
+    h+='<label class="nfield">'+(k==='svc'?'정비·교체 내용':'고장·수리 내용')+'<input type="text" id="slTitle" maxlength="60" placeholder="'+(k==='svc'?'예: 엔진오일 교환':'예: 유압호스 터짐 교체')+'"></label>';
+    if(k==='svc')h+='<div class="nrow2"><label class="nfield">쓴 부품 <small class="hint">(선택)</small><select id="slPartSel"><option value="">없음</option>'+pk.map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+' (보유 '+fmtN(parts[x])+')</option>';}).join('')+'</select></label><label class="nfield">쓴 수량<input type="text" id="slQty" inputmode="decimal" value="1"></label></div>';
+    h+='<div class="nrow2"><label class="nfield">'+(k==='svc'?'정비한 곳':'수리처')+'<input type="text" id="slShop" maxlength="30" placeholder="직접 했으면 비움"></label><label class="nfield">가동시간(h) <small class="hint">(선택)</small><input type="text" id="slHr" inputmode="decimal" placeholder="계기판 시간"></label></div>';
+  }
+  h+='<label class="nfield">메모<input type="text" id="slMemo" maxlength="80" placeholder="(선택)"></label><p class="err" id="slErr" hidden></p>'+
+    '<div class="cyc-btns"><button type="button" class="btn primary" data-act="sup-log-save" data-k="'+k+'" data-sid="'+id+'">'+EM('💾')+'저장</button><button type="button" class="btn" data-act="sup-cancel">취소</button></div></div>';
+  return h;
+}
+function supReadLog(k,it){
+  var g=function(i){return (($(i)||{}).value||'').trim();},o={t:k,d:g('slDate')||todayStr()},amt=g('slAmt');
+  if(amt!==''){var a=supNum(amt);if(!(a>=0)){supErr('slErr','금액은 숫자로 넣어 주세요');return null;}o.amt=Math.round(a);}
+  if(k==='buy'){var pn=g('slPart'),q=supNum(g('slQty'));if(!pn){supErr('slErr','부품 이름을 넣어 주세요');return null;}if(!(q>0)){supErr('slErr','수량을 넣어 주세요');return null;}o.part=pn;o.q=q;}
+  else{
+    var tt=g('slTitle');if(!tt){supErr('slErr',k==='svc'?'정비·교체 내용을 넣어 주세요':'고장·수리 내용을 넣어 주세요');return null;}o.title=tt;
+    if(k==='svc'){var ps=g('slPartSel');if(ps){var q2=supNum(g('slQty'));if(!(q2>0)){supErr('slErr','쓴 수량을 넣어 주세요');return null;}var have=supParts(it)[ps]||0;if(q2>have){supErr('slErr','보유 수량('+fmtN(have)+')보다 많습니다');return null;}o.part=ps;o.q=q2;}}
+    var hr=g('slHr');if(hr!==''){var hv=supNum(hr);if(hv>=0)o.hr=hv;}
+  }
+  var sh=g('slShop'),mm=g('slMemo');if(sh)o.shop=sh;if(mm)o.memo=mm;
+  return o;
+}
 async function supSave(fn){
   try{
     var sn=await supRef().get(),d=sn.exists?(sn.data()||{}):{};if(!d.items)d.items={};
@@ -2213,11 +2286,24 @@ async function supAct(act,a){
   if(act==='sup-toggle'){S.supAct=null;S.supDel=null;S.supOpenId=S.supOpenId===id?null:id;supRender();return;}
   if(act==='sup-use'||act==='sup-buy'){S.supOpenId=id;S.supAct=act==='sup-use'?'use':'buy';supRender();var f=$(act==='sup-use'?'suQty':'sbQty');if(f)f.focus();return;}
   if(act==='sup-del'){S.supDel=id;supRender();return;}
+  if(act==='sup-log'){S.supOpenId=id;S.supAct=a.dataset.k;supRender();var f0=$(a.dataset.k==='buy'?'slPart':'slTitle');if(f0)f0.focus();return;}
+  if(act==='sup-log-save'){
+    var k0=a.dataset.k,cur0=S.sup.items[id];if(!cur0)return;var lg=supReadLog(k0,cur0);if(!lg)return;
+    if(await supSave(function(d){var it=d.items[id];if(!it)return false;it.logs=supLogs(it).slice();delete it.buys;delete it.uses;it.logs.push(lg);})){S.supAct=null;supRender();toast(LOGT[k0].n+' 기록을 저장했습니다');}
+    return;
+  }
+  if(act==='sup-ldel'){
+    var li=Number(a.dataset.i);
+    await supSave(function(d){var it=d.items[id];if(!it)return false;var l=supLogs(it).slice();if(!l[li])return false;l.splice(li,1);it.logs=l;delete it.buys;delete it.uses;});
+    return;
+  }
   if(act==='sup-del-no'){S.supDel=null;supRender();return;}
   if(act==='sup-new-save'){
     var name=(($('snName')||{}).value||'').trim();if(!name){supErr('snErr','이름을 넣어 주세요');return;}
-    var by=supReadBuy('sn','snErr');if(!by)return;
-    var it={cat:$('snCat').value,name:name,unit:(($('snUnit')||{}).value||'개').trim()||'개',buys:[by],uses:[],at:Date.now()},memo=(($('snMemo')||{}).value||'').trim();if(memo)it.memo=memo;
+    var ncat=$('snCat').value,it;
+    if(ncat==='eq'||ncat==='mach')it={cat:ncat,name:name,logs:[],at:Date.now()};
+    else{var by=supReadBuy('sn','snErr');if(!by)return;it={cat:ncat,name:name,unit:(($('snUnit')||{}).value||'개').trim()||'개',buys:[by],uses:[],at:Date.now()};}
+    var memo=(($('snMemo')||{}).value||'').trim();if(memo)it.memo=memo;
     var nid='s'+Date.now().toString(36);
     S.supAct=null;if(await supSave(function(d){d.items[nid]=it;})){S.supOpenId=nid;supRender();toast('등록했습니다');}
     return;
@@ -4001,6 +4087,7 @@ function bind(){
   document.addEventListener('change',function(e){
     var t=e.target;if(!t.matches)return;
     if(t.dataset&&t.dataset.td){toggleTodo(t.dataset.td,t.checked);return;}
+    if(t.id==='snCat'){var mc=t.value==='eq'||t.value==='mach',sb=$('snBuy'),su=$('snUnitL');if(sb)sb.hidden=mc;if(su)su.hidden=mc;return;}
     if(t.dataset&&t.dataset.nsub){
       var mm=t.dataset.nsub.split(':'),nv=numOrNull(t.value);
       if(nv!==null&&(!isFinite(nv)||nv<0)){toast('숫자로 입력하세요');fillNSub();return;}
