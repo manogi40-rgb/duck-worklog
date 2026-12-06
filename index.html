@@ -684,7 +684,7 @@ function ageOf(c,d){return dayNum(d)-dayNum(c.stockDate)+1;}
 window.__wlBadge=function(){lastBadge=null;updateBadge();if(S.tab==='home')fillList();renderHeader();};
 var S={db:null,user:null,uid:null,canWrite:true,cycles:[],ready:false,cid:null,date:todayStr(),tab:'home',editId:null,delId:null,restore:null,dl:null,settings:null,imp:null,stale:false,cyclesDef:false,sync:{e:true,d:true},g:{ship:{},shipPending:{},mode:'house',metric:'temp',win:'all',cum:false,off:{},table:false,scope:'all',sel:[],color:{},cache:{},pending:{},selInit:false,mets:['drate','temp'],mark:'rot',preset:'base'},
   entries:new Map(),days:new Map(),filter:'all',unsubs:[],inKey:null,avgKey:null,status:'저장소 연결 중…',step:'start',dbg:{}};
-var VER='v48';
+var VER='v49';
 function dbgTxt(){var d=S.dbg,k,o=[VER];for(k in d)o.push(k+':'+d[k]);return o.join(' · ');}
 
 function cyc(){for(var i=0;i<S.cycles.length;i++){if(S.cycles[i].id===S.cid)return S.cycles[i];}return null;}
@@ -2149,6 +2149,11 @@ function supRender(){
     return '<button type="button" data-supcat="'+c.k+'" aria-pressed="'+(cat===c.k)+'">'+EM(c.ic)+c.name+' '+n+'</button>';}).join('')+'</div>';
   h+='<input type="search" id="supQ" placeholder="이름·구매처·정비 내용 찾기" value="'+esc(S.supQ||'')+'" aria-label="품목 찾기">';
   h+=S.supAct==='new'?supNewHTML():'<button type="button" class="btn primary supnewb" data-act="sup-new">'+EM('➕')+'새 장비·품목 등록</button>';
+  b.innerHTML=h+'<div id="supList">'+supListHTML()+'</div>';
+}
+/* 목록만 다시 그린다: 찾기 칸은 그대로 두어야 한글 입력(조합)이 깨지지 않는다 */
+function supListHTML(){
+  var items=S.sup.items||{},ids=Object.keys(items),cat=S.supCat||'all',q=(S.supQ||'').trim().toLowerCase(),h='';
   SUPC.forEach(function(c){
     if(cat!=='all'&&cat!==c.k)return;
     var list=ids.filter(function(i){var it=items[i];if(it.cat!==c.k)return false;if(!q)return true;var lb=supLastBuy(it);return String(it.name).toLowerCase().indexOf(q)>=0||(it.buys||[]).some(function(x){return String(x.shop||'').toLowerCase().indexOf(q)>=0;})||(supIsMach(it)&&supLogs(it).some(function(x){return [x.title,x.part,x.shop,x.memo].join(' ').toLowerCase().indexOf(q)>=0;}));})
@@ -2157,7 +2162,7 @@ function supRender(){
     if(!list.length){h+='<p class="hint">'+(q?'찾는 품목이 없습니다':'등록된 품목이 없습니다')+'</p>';return;}
     h+=list.map(function(id){return supItemHTML(id,items[id]);}).join('');
   });
-  b.innerHTML=h;
+  return h;
 }
 function supNewHTML(){
   var t=todayStr(),dc=(S.supCat&&S.supCat!=='all')?S.supCat:'eq',mc=dc==='eq'||dc==='mach';
@@ -4158,7 +4163,7 @@ function bind(){
   });
   document.addEventListener('input',function(e){
     var t=e.target;
-    if(t&&t.id==='supQ'){S.supQ=t.value;var pos=t.selectionStart;supRender();var q2=$('supQ');if(q2){q2.focus();try{q2.setSelectionRange(pos,pos);}catch(x){}}return;}
+    if(t&&t.id==='supQ'){S.supQ=t.value;var sl=$('supList');if(sl&&S.sup)sl.innerHTML=supListHTML();return;}
     if(t&&t.id==='aiPerf'){S.aiPerf=!!t.checked;aiPrep();aiStat();return;}
     if(t&&t.id==='tdSrch'){clearTimeout(timers.srch);timers.srch=setTimeout(renderSearch,200);return;}
     if(t&&t.id==='nTotal'){updatePrev();return;}
