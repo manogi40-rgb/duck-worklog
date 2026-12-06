@@ -59,9 +59,9 @@ def make_cycle(stock, total, end_day, split_day, shipped=None, base_t=0.0):
     return cid
 TERMS={'live':2150,'chick':1250,'feed':760,'feedLate':720,'eco':30,'otherSub':0}
 a=make_cycle(dt.date(2026,7,15),14500,42,14,shipped=dt.date(2026,8,25),base_t=24)
-store['settle'][a]={'c':a,'terms':TERMS,'ship':{'date':'2026-08-25','heads':14150,'weights':[11000,10950,10980,10935]},'etc':[]}
+store['settle'][a]={'c':a,'terms':TERMS,'ship':{'date':'2026-08-25','heads':14150,'weights':[11000,10950,10980,10935]},'shipBackedUp':True,'etc':[]}
 b=make_cycle(dt.date(2026,9,10),15000,42,15,shipped=dt.date(2026,10,21),base_t=14)
-store['settle'][b]={'c':b,'terms':TERMS,'ship':{'date':'2026-10-21','heads':14650,'weights':[11450,11400,11430,11428]},'etc':[{'name':'약품비','amt':350000,'memo':'영양제'}]}
+store['settle'][b]={'c':b,'terms':TERMS,'ship':{'date':'2026-10-21','heads':14650,'weights':[11450,11400,11430,11428]},'shipBackedUp':True,'etc':[{'name':'약품비','amt':350000,'memo':'영양제'}]}
 c=make_cycle(dt.date(2026,11,12),15000,24,15,base_t=3)
 store['settle'][c]={'c':c,'terms':TERMS}
 p='20270108_0'
@@ -70,6 +70,7 @@ store['settings']['index']={'ids':[a,b,c,p]}
 store['settings']['defaults']={'terms':TERMS}
 store['settings']['subsidy']={'fuel':{str(m):v for m,v in zip(range(1,13),[100,100,80,50,0,0,0,0,0,50,80,100])},'litter':{str(m):30 for m in range(1,13)}}
 store['usage']['__TODAY__']={'total':8350,'by':{'owner':6100,'staff':2250}}
+store['settings']['supplies']={'items':{'s1':{'cat':'cons','name':'LED 전구 20W','unit':'개','buys':[{'d':'2026-11-20','q':20,'price':60000,'shop':'○○철물'}],'uses':[{'d':'2026-12-01','q':3,'memo':'3동 조명 교체'}]},'s2':{'cat':'cons','name':'케이블 타이 300mm','unit':'봉','buys':[{'d':'2026-10-02','q':5,'price':25000,'shop':'○○철물'}],'uses':[{'d':'2026-11-15','q':2}]},'s3':{'cat':'mach','name':'온풍기 점화 플러그','unit':'개','buys':[{'d':'2026-11-05','q':4,'price':48000,'shop':'△△기계'}],'uses':[{'d':'2026-11-28','q':4,'memo':'2동 온풍기'}]},'s4':{'cat':'eq','name':'트랙터 엔진오일','unit':'L','buys':[{'d':'2026-09-12','q':20,'price':110000,'shop':'농협'}],'uses':[{'d':'2026-11-02','q':8}]}}}
 store['todos']['t1']={'side':'o2s','text':'4동 급수라인 청소','done':False,'at':1764900000000,'by':'owner','h':4}
 store['todos']['t2']={'side':'o2s','text':'왕겨 300kg 2동에 깔기','done':False,'at':1764900000000,'by':'owner','h':2}
 store['todos']['t3']={'side':'s2o','text':'소독약 주문 필요','done':False,'at':1764900000000,'by':'staff','h':0}

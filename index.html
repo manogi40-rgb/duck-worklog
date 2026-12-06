@@ -171,6 +171,28 @@ body.tddrag{overflow:hidden}
 .memo{width:100%;min-height:68px;padding:10px 12px;resize:vertical;font-size:16px;line-height:1.45}
 .memo-label{font-size:13px;color:var(--muted);margin-bottom:-6px}
 .memo.med{min-height:48px}
+.bkcard{display:flex;flex-direction:column;gap:8px}
+.bkcard .supopen{width:100%;min-height:54px;font-size:18px;justify-content:center}
+.bkline{background:none;border:0;color:var(--ink);font:inherit;font-size:15px;text-align:left;padding:4px 2px;margin:0;cursor:pointer}
+.bkline small{color:var(--muted)}
+.cycmore{width:100%}
+.supv .panel{gap:10px}
+.supv input[type=search]{height:46px;width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px;-webkit-appearance:none;appearance:none}
+.supnewb{width:100%;min-height:48px}
+.supcath{margin:8px 0 0;font-size:17px}.supcath small{color:var(--muted);font-weight:400;font-size:13px}
+.supitem{border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 10px;display:flex;flex-direction:column;gap:8px}
+.supitem.empty{border-color:var(--bad,#e5484d)}
+.supsum{display:flex;justify-content:space-between;align-items:center;gap:10px;background:none;border:0;color:var(--ink);font:inherit;text-align:left;padding:2px 0;cursor:pointer;width:100%}
+.supname{display:flex;flex-direction:column;min-width:0}.supname b{font-size:17px}.supname small{color:var(--muted);font-size:13px}
+.supleft{display:flex;flex-direction:column;align-items:flex-end;flex:none}.supleft b{font-size:24px;font-family:var(--font-display)}.supleft small{color:var(--muted);font-size:12px}
+.supitem.empty .supleft b{color:var(--bad,#e5484d)}
+.supbtns .btn{flex:1}
+.supform{display:flex;flex-direction:column;gap:8px;border-top:1px dashed var(--line);padding-top:8px}
+.supform select{height:46px;width:100%}
+.suphist ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.suphist li{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:14px}
+.suphist li span:first-child{color:var(--muted)}.suphist li.hb span:nth-child(2){color:var(--good,#3fb950)}
+.suphist li .btn{min-height:32px;padding:2px 10px}
 .aicard .seg{margin:8px 0}
 .aicard .aibtns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
 .aicard .aigo{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:64px;text-decoration:none;gap:0}
@@ -653,7 +675,7 @@ function ageOf(c,d){return dayNum(d)-dayNum(c.stockDate)+1;}
 window.__wlBadge=function(){lastBadge=null;updateBadge();if(S.tab==='home')fillList();renderHeader();};
 var S={db:null,user:null,uid:null,canWrite:true,cycles:[],ready:false,cid:null,date:todayStr(),tab:'home',editId:null,delId:null,restore:null,dl:null,settings:null,imp:null,stale:false,cyclesDef:false,sync:{e:true,d:true},g:{ship:{},shipPending:{},mode:'house',metric:'temp',win:'all',cum:false,off:{},table:false,scope:'all',sel:[],color:{},cache:{},pending:{},selInit:false,mets:['drate','temp'],mark:'rot',preset:'base'},
   entries:new Map(),days:new Map(),filter:'all',unsubs:[],inKey:null,avgKey:null,status:'저장소 연결 중…',step:'start',dbg:{}};
-var VER='v45';
+var VER='v46';
 function dbgTxt(){var d=S.dbg,k,o=[VER];for(k in d)o.push(k+':'+d[k]);return o.join(' · ');}
 
 function cyc(){for(var i=0;i<S.cycles.length;i++){if(S.cycles[i].id===S.cid)return S.cycles[i];}return null;}
@@ -1852,10 +1874,6 @@ function renderHome(){
   var pane=$('pane-home');
   if(!$('homeForm')){
     pane.innerHTML=
-      '<section class="card"><div class="cardhead"><h2>'+IC('barn')+'입식 선택</h2>'+
-      '<button type="button" class="btn" data-act="restore-pick">'+EM('📥')+'백업 파일에서 복원</button>'+
-      '<input type="file" id="restoreFile" accept=".json,application/json" hidden></div>'+
-      '<div class="cyc-list" id="cycList"></div></section><div id="bkBox"></div><section class="card" id="autoBk" hidden></section>'+
       '<section class="card" id="homeForm"><button type="button" class="foldhead" data-act="form-toggle" aria-expanded="false"><h2 id="formTitle">'+IC('duck')+'새 입식 등록</h2><span class="caret" aria-hidden="true">▾</span></button><div id="formBody" class="foldbody" hidden>'+
       '<div class="nrow2"><label class="nfield">입식일<span class="dpick" style="height:48px;font-size:17px;flex:none;width:100%"><span id="nDateTxt">–</span><input type="date" id="nDate"></span></label>'+
       '<label class="nfield">총 마릿수<input type="text" id="nTotal" inputmode="numeric" autocomplete="off" placeholder="모르면 비워 두기"></label></div>'+
@@ -1869,6 +1887,10 @@ function renderHome(){
       '<p class="err" id="nErr" hidden></p>'+
       '<div class="cyc-btns"><button type="button" class="btn primary" id="nSave" data-act="save">'+EM('➕')+'입식 등록</button>'+
       '<button type="button" class="btn" id="nCancel" data-act="cancel-edit" hidden>'+EM('✖️')+'취소</button></div></div></section>'+
+      '<section class="card"><div class="cardhead"><h2>'+IC('barn')+'입식 선택</h2>'+
+      '<button type="button" class="btn" data-act="restore-pick">'+EM('📥')+'백업 파일에서 복원</button>'+
+      '<input type="file" id="restoreFile" accept=".json,application/json" hidden></div>'+
+      '<div class="cyc-list" id="cycList"></div></section><div id="bkBox"></div><section class="card bkcard" id="autoBk" hidden></section>'+
       '<section class="card" id="usageBox" hidden></section>';
     $('nDate').value=todayStr();renderNMonths();S.prefilled=false;
   }
@@ -1883,10 +1905,11 @@ function fillList(){
   var box=$('cycList');if(!box)return;
   if(!S.ready){box.innerHTML='<p class="hint">'+esc(S.status)+'</p>';return;}
   if(!S.db){box.innerHTML='<p class="hint">저장소에 연결되지 않아 목록을 불러올 수 없습니다. 인터넷 연결을 확인하고 앱을 다시 열어 주세요.</p>';return;}
-  if(!S.cycles.length){box.innerHTML='<p class="hint">아직 등록된 입식이 없습니다. 아래에서 입식일과 총 마릿수를 넣어 등록하세요.</p>';return;}
+  if(!S.cycles.length){box.innerHTML='<p class="hint">아직 등록된 입식이 없습니다. 위의 새 입식 등록에서 입식일과 총 마릿수를 넣어 등록하세요.</p>';return;}
   updateBadge();
   var today=todayStr(),own=isOwner(),ro=!S.canWrite||S.stale;
-  box.innerHTML=(S.stale?'<p class="hint" style="margin:0">저장된 목록을 먼저 보여주고 있습니다. 최신 내용을 확인하는 중입니다…</p>':'')+S.cycles.map(function(c){
+  var shown=S.cycAll?S.cycles:S.cycles.slice(0,2),more=S.cycles.length-2; /* 기본은 가장 최근 2개(지금 파트·전 파트, 또는 전 파트·입식 예정) */
+  box.innerHTML=(S.stale?'<p class="hint" style="margin:0">저장된 목록을 먼저 보여주고 있습니다. 최신 내용을 확인하는 중입니다…</p>':'')+shown.map(function(c){
     var a=ageOf(c,today),sum=HOUSES.reduce(function(x,h){return x+headsOf(c,h);},0);
     var sm=(S.shipMap||{})[c.id],sd=(sm&&/^\d{4}-\d{2}-\d{2}$/.test(sm.date||'')&&sm.date>=c.stockDate)?sm.date:null;
     var pill=sd?ageOf(c,sd)+'일령 출하':(a>=1?a+'일령':'D-'+(1-a)+' 입식 예정');
@@ -1904,7 +1927,7 @@ function fillList(){
         '<div class="cyc-btns"><button type="button" class="btn danger" data-act="deldo" data-cid="'+id+'">삭제합니다</button>'+
         '<button type="button" class="btn" data-act="delno">'+EM('✖️')+'취소</button></div></div>':'')+
       '</div>';
-  }).join('')+(badgeAsk()?'<button type="button" class="btn" data-act="badge-ask">'+EM('🔢')+'앱 아이콘에 남은 날 숫자 켜기</button>':'');
+  }).join('')+(more>0?'<button type="button" class="btn cycmore" data-act="cyc-more">'+(S.cycAll?'▴ 접기':'▾ 지난 파트 '+more+'개 더 보기')+'</button>':'')+(badgeAsk()?'<button type="button" class="btn" data-act="badge-ask">'+EM('🔢')+'앱 아이콘에 남은 날 숫자 켜기</button>':'');
 }
 function openForm(v){
   var b=$('formBody');if(!b)return;b.hidden=!v;
@@ -2091,17 +2114,145 @@ async function cleanLegacyBackups(){
   lsSet('wl-bkclean','1'); /* 한 번 정리했으면 다시 확인하지 않는다(읽기 절약) */
   if(n)toast('이전 방식 백업(7·14·21일령 등) '+n+'건을 삭제했습니다');
 }
-/* 출하 백업이 있는지는 정산 기록의 표시(shipBackedUp)로 알 수 있어 따로 읽지 않는다(읽기 절약) */
+/* ---------- 농장 소모비품 현황 (사장님만) ----------
+   문서 하나(settings/supplies)에 모두 담는다 → 창을 열 때 1번만 읽고, 고칠 때는 최신을 1번 읽고 1번 쓴다(다른 기기와 겹쳐도 안 지워지게) */
+var SUPC=[{k:'eq',name:'장비',ic:'🚜',ex:'굴삭기, 트랙터…'},{k:'mach',name:'기계장치',ic:'⚙️',ex:'온풍기, 관정모터…'},{k:'cons',name:'소모품',ic:'🔩',ex:'전구, 콘센트, 타이…'}];
+function supRef(){return S.db.doc('settings/supplies');}
+function supLeft(it){var b=(it.buys||[]).reduce(function(a,x){return a+(Number(x.q)||0);},0),u=(it.uses||[]).reduce(function(a,x){return a+(Number(x.q)||0);},0);return Math.round((b-u)*100)/100;}
+function supLastBuy(it){var l=null;(it.buys||[]).forEach(function(x){if(!l||String(x.d)>=String(l.d))l=x;});return l;}
+function supNum(v){var n=Number(String(v==null?'':v).replace(/[,\s원]/g,''));return isFinite(n)?n:NaN;}
+async function supOpen(){
+  if(!S.db||!isOwner())return;
+  supClose();
+  var v=document.createElement('div');v.className='sheet supv';v.id='supView';
+  v.innerHTML='<div class="panel"><div class="panelhead"><h2>'+EM('📦')+'농장 소모비품 현황</h2><button type="button" class="btn" data-act="sup-close">닫기</button></div><div id="supBody"><p class="hint">불러오는 중…</p></div></div>';
+  document.body.appendChild(v);
+  try{var sn=await supRef().get();S.sup=sn.exists?(sn.data()||{}):{};if(!S.sup.items)S.sup.items={};}
+  catch(e){var b=$('supBody');if(b)b.innerHTML='<p class="err">불러오지 못했습니다. 인터넷 연결을 확인해 주세요.</p>';return;}
+  if(!S.supCat)S.supCat='all';
+  supRender();
+}
+function supClose(){var v=$('supView');if(v)v.remove();S.supOpenId=null;S.supAct=null;}
+function supRender(){
+  var b=$('supBody');if(!b||!S.sup)return;
+  var items=S.sup.items||{},ids=Object.keys(items),cat=S.supCat||'all',q=(S.supQ||'').trim().toLowerCase();
+  var h='<div class="seg" role="group" aria-label="분류">'+[{k:'all',name:'전체',ic:'📋'}].concat(SUPC).map(function(c){
+    var n=c.k==='all'?ids.length:ids.filter(function(i){return items[i].cat===c.k;}).length;
+    return '<button type="button" data-supcat="'+c.k+'" aria-pressed="'+(cat===c.k)+'">'+EM(c.ic)+c.name+' '+n+'</button>';}).join('')+'</div>';
+  h+='<input type="search" id="supQ" placeholder="품목 이름·구매처 찾기" value="'+esc(S.supQ||'')+'" aria-label="품목 찾기">';
+  h+=S.supAct==='new'?supNewHTML():'<button type="button" class="btn primary supnewb" data-act="sup-new">'+EM('➕')+'새 품목 등록</button>';
+  SUPC.forEach(function(c){
+    if(cat!=='all'&&cat!==c.k)return;
+    var list=ids.filter(function(i){var it=items[i];if(it.cat!==c.k)return false;if(!q)return true;var lb=supLastBuy(it);return String(it.name).toLowerCase().indexOf(q)>=0||(it.buys||[]).some(function(x){return String(x.shop||'').toLowerCase().indexOf(q)>=0;});})
+      .sort(function(a,b){return String(items[a].name).localeCompare(String(items[b].name),'ko');});
+    h+='<h3 class="supcath">'+EM(c.ic)+c.name+' <small>'+c.ex+'</small></h3>';
+    if(!list.length){h+='<p class="hint">'+(q?'찾는 품목이 없습니다':'등록된 품목이 없습니다')+'</p>';return;}
+    h+=list.map(function(id){return supItemHTML(id,items[id]);}).join('');
+  });
+  b.innerHTML=h;
+}
+function supNewHTML(){
+  var t=todayStr();
+  return '<div class="supform"><b>'+EM('➕')+'새 품목</b>'+
+    '<label class="nfield">분류<select id="snCat">'+SUPC.map(function(c){return '<option value="'+c.k+'"'+((S.supCat===c.k)?' selected':'')+'>'+c.name+' ('+c.ex+')</option>';}).join('')+'</select></label>'+
+    '<div class="nrow2"><label class="nfield">이름<input type="text" id="snName" maxlength="40" placeholder="예: LED 전구 20W"></label>'+
+    '<label class="nfield">단위<input type="text" id="snUnit" maxlength="6" value="개" placeholder="개, 대, m"></label></div>'+
+    supBuyFields('sn',t)+
+    '<label class="nfield">메모<input type="text" id="snMemo" maxlength="80" placeholder="규격, 보관 위치 등 (선택)"></label>'+
+    '<p class="err" id="snErr" hidden></p>'+
+    '<div class="cyc-btns"><button type="button" class="btn primary" data-act="sup-new-save">'+EM('💾')+'등록</button><button type="button" class="btn" data-act="sup-cancel">취소</button></div></div>';
+}
+function supBuyFields(p,t){
+  return '<div class="nrow2"><label class="nfield">구매 날짜<input type="date" id="'+p+'Date" value="'+t+'"></label>'+
+    '<label class="nfield">구매 수량<input type="text" id="'+p+'Qty" inputmode="decimal" placeholder="0"></label></div>'+
+    '<div class="nrow2"><label class="nfield">구매 가격(원)<input type="text" id="'+p+'Price" inputmode="numeric" placeholder="합계 금액"></label>'+
+    '<label class="nfield">구매처<input type="text" id="'+p+'Shop" maxlength="30" placeholder="예: ○○철물"></label></div>';
+}
+function supItemHTML(id,it){
+  var left=supLeft(it),lb=supLastBuy(it),u=esc(it.unit||'개'),open=S.supOpenId===id,act=open?S.supAct:null;
+  var h='<div class="supitem'+(left<=0?' empty':'')+'"><button type="button" class="supsum" data-act="sup-toggle" data-sid="'+id+'" aria-expanded="'+open+'">'+
+    '<span class="supname"><b>'+esc(it.name)+'</b>'+(lb?'<small>최근 구매 '+dot(lb.d)+' · '+fmtN(Number(lb.q)||0)+u+(isNum(lb.price)?' · '+fmt(lb.price)+'원':'')+(lb.shop?' · '+esc(lb.shop):'')+'</small>':'')+'</span>'+
+    '<span class="supleft"><b>'+fmtN(left)+'</b><small>'+u+' 남음</small></span></button>';
+  h+='<div class="cyc-btns supbtns"><button type="button" class="btn" data-act="sup-use" data-sid="'+id+'"'+(left<=0?' disabled':'')+'>'+EM('➖')+'사용(차감)</button><button type="button" class="btn" data-act="sup-buy" data-sid="'+id+'">'+EM('➕')+'구매 추가</button></div>';
+  if(open&&act==='use')h+='<div class="supform"><b>'+EM('➖')+'사용한 수량 빼기</b><div class="nrow2"><label class="nfield">날짜<input type="date" id="suDate" value="'+todayStr()+'"></label><label class="nfield">수량 ('+u+')<input type="text" id="suQty" inputmode="decimal" placeholder="1"></label></div>'+
+    '<label class="nfield">어디에 썼나요<input type="text" id="suMemo" maxlength="60" placeholder="예: 3동 조명 교체 (선택)"></label><p class="err" id="suErr" hidden></p>'+
+    '<div class="cyc-btns"><button type="button" class="btn primary" data-act="sup-use-save" data-sid="'+id+'">빼기</button><button type="button" class="btn" data-act="sup-cancel">취소</button></div></div>';
+  if(open&&act==='buy')h+='<div class="supform"><b>'+EM('➕')+'구매 추가</b>'+supBuyFields('sb',todayStr())+'<p class="err" id="sbErr" hidden></p>'+
+    '<div class="cyc-btns"><button type="button" class="btn primary" data-act="sup-buy-save" data-sid="'+id+'">추가</button><button type="button" class="btn" data-act="sup-cancel">취소</button></div></div>';
+  if(open&&!act){
+    var hist=[];(it.buys||[]).forEach(function(x,i){hist.push({k:'b',i:i,x:x});});(it.uses||[]).forEach(function(x,i){hist.push({k:'u',i:i,x:x});});
+    hist.sort(function(a,b){return String(b.x.d).localeCompare(String(a.x.d));});
+    var tb=(it.buys||[]).reduce(function(a,x){return a+(isNum(x.price)?x.price:0);},0);
+    h+='<div class="suphist">'+(it.memo?'<p class="hint">메모: '+esc(it.memo)+'</p>':'')+
+      '<p class="hint">구매 합계 '+fmt(tb)+'원 · 받은 수량 '+fmtN((it.buys||[]).reduce(function(a,x){return a+(Number(x.q)||0);},0))+u+' · 쓴 수량 '+fmtN((it.uses||[]).reduce(function(a,x){return a+(Number(x.q)||0);},0))+u+'</p>'+
+      (hist.length?'<ul>'+hist.map(function(r){var x=r.x;return '<li class="'+(r.k==='b'?'hb':'hu')+'"><span>'+dot(x.d)+'</span><span>'+(r.k==='b'?'구매 +'+fmtN(Number(x.q)||0)+u+(isNum(x.price)?' · '+fmt(x.price)+'원':'')+(x.shop?' · '+esc(x.shop):''):'사용 −'+fmtN(Number(x.q)||0)+u+(x.memo?' · '+esc(x.memo):''))+'</span>'+
+        '<button type="button" class="btn" data-act="sup-hdel" data-sid="'+id+'" data-k="'+r.k+'" data-i="'+r.i+'" aria-label="이 기록 지우기">✕</button></li>';}).join('')+'</ul>':'<p class="hint">기록이 없습니다</p>')+
+      (S.supDel===id?'<div class="confirm"><p class="err">이 품목과 모든 기록을 지웁니다. 되돌릴 수 없습니다.</p><div class="cyc-btns"><button type="button" class="btn danger" data-act="sup-del-do" data-sid="'+id+'">지웁니다</button><button type="button" class="btn" data-act="sup-del-no">취소</button></div></div>':
+        '<button type="button" class="btn danger" data-act="sup-del" data-sid="'+id+'">'+EM('🗑️')+'품목 삭제</button>')+'</div>';
+  }
+  return h+'</div>';
+}
+async function supSave(fn){
+  try{
+    var sn=await supRef().get(),d=sn.exists?(sn.data()||{}):{};if(!d.items)d.items={};
+    if(fn(d)===false)return false;
+    d.updatedAt=Date.now();await supRef().set(d);S.sup=d;supRender();return true;
+  }catch(e){toast('저장하지 못했습니다. 인터넷 연결을 확인해 주세요');return false;}
+}
+function supErr(id,msg){var e=$(id);if(e){e.textContent=msg;e.hidden=!msg;}}
+function supReadBuy(p,err){
+  var d=($(p+'Date')||{}).value||todayStr(),q=supNum(($(p+'Qty')||{}).value),pr=($(p+'Price')||{}).value,price=pr===''?null:supNum(pr),shop=(($(p+'Shop')||{}).value||'').trim();
+  if(!(q>0)){supErr(err,'구매 수량을 넣어 주세요');return null;}
+  if(price!==null&&!(price>=0)){supErr(err,'구매 가격은 숫자로 넣어 주세요');return null;}
+  var o={d:d,q:q};if(price!==null)o.price=Math.round(price);if(shop)o.shop=shop;return o;
+}
+async function supAct(act,a){
+  var id=a&&a.dataset.sid;
+  if(act==='sup-close'){supClose();return;}
+  if(act==='sup-new'){S.supAct='new';S.supOpenId=null;supRender();var n=$('snName');if(n)n.focus();return;}
+  if(act==='sup-cancel'){S.supAct=null;supRender();return;}
+  if(act==='sup-toggle'){S.supAct=null;S.supDel=null;S.supOpenId=S.supOpenId===id?null:id;supRender();return;}
+  if(act==='sup-use'||act==='sup-buy'){S.supOpenId=id;S.supAct=act==='sup-use'?'use':'buy';supRender();var f=$(act==='sup-use'?'suQty':'sbQty');if(f)f.focus();return;}
+  if(act==='sup-del'){S.supDel=id;supRender();return;}
+  if(act==='sup-del-no'){S.supDel=null;supRender();return;}
+  if(act==='sup-new-save'){
+    var name=(($('snName')||{}).value||'').trim();if(!name){supErr('snErr','이름을 넣어 주세요');return;}
+    var by=supReadBuy('sn','snErr');if(!by)return;
+    var it={cat:$('snCat').value,name:name,unit:(($('snUnit')||{}).value||'개').trim()||'개',buys:[by],uses:[],at:Date.now()},memo=(($('snMemo')||{}).value||'').trim();if(memo)it.memo=memo;
+    var nid='s'+Date.now().toString(36);
+    S.supAct=null;if(await supSave(function(d){d.items[nid]=it;})){S.supOpenId=nid;supRender();toast('등록했습니다');}
+    return;
+  }
+  if(act==='sup-buy-save'){
+    var b2=supReadBuy('sb','sbErr');if(!b2)return;
+    if(await supSave(function(d){var it=d.items[id];if(!it)return false;(it.buys=it.buys||[]).push(b2);})){S.supAct=null;supRender();toast('구매를 추가했습니다');}
+    return;
+  }
+  if(act==='sup-use-save'){
+    var q=supNum(($('suQty')||{}).value),ud=($('suDate')||{}).value||todayStr(),um=(($('suMemo')||{}).value||'').trim();
+    if(!(q>0)){supErr('suErr','사용한 수량을 넣어 주세요');return;}
+    var cur=S.sup.items[id];if(cur&&q>supLeft(cur)){supErr('suErr','남은 수량('+fmtN(supLeft(cur))+')보다 많습니다');return;}
+    if(await supSave(function(d){var it=d.items[id];if(!it)return false;var o={d:ud,q:q};if(um)o.memo=um;(it.uses=it.uses||[]).push(o);})){S.supAct=null;supRender();toast(fmtN(q)+(cur&&cur.unit||'개')+' 뺐습니다');}
+    return;
+  }
+  if(act==='sup-hdel'){
+    var k=a.dataset.k,i=Number(a.dataset.i);
+    await supSave(function(d){var it=d.items[id];if(!it)return false;var arr=k==='b'?it.buys:it.uses;if(!arr||!arr[i])return false;arr.splice(i,1);});
+    return;
+  }
+  if(act==='sup-del-do'){S.supDel=null;S.supOpenId=null;if(await supSave(function(d){delete d.items[id];}))toast('품목을 지웠습니다');return;}
+}
+/* 입식 탭: 소모비품 버튼 + 가장 최근 백업 날짜 한 줄 (정산 기록에 있는 표시로 알아내서 따로 읽지 않는다) */
 function refreshAutoBk(){
   var box=$('autoBk');if(!box)return;
-  var c=cyc();
-  if(!c||!S.db||!isOwner()){box.hidden=true;return;}
-  var d=S.settle||{},ok=!!d.shipBackedUp,asOf=(d.ship&&d.ship.date)||'',cid=c.id;
+  if(!S.db||!isOwner()){box.hidden=true;return;}
   box.hidden=false;
-  box.innerHTML='<h2>'+EM('💾')+'출하 백업 · '+dot(c.stockDate)+' 입식</h2>'+
-    '<p class="hint">정산 탭에 출하 마릿수와 출하 중량을 넣으면 그 순간 이 입식의 전체 기록이 한 번만 자동으로 저장됩니다. 받은 파일은 위의 \'백업 파일에서 복원\'으로 되돌릴 수 있습니다.</p>'+
-    '<div class="cyc-card"><div class="cyc-main"><b>출하 백업</b>'+(ok&&asOf?'<span>'+dot(asOf)+' 기준</span>':'')+'</div><div class="cyc-btns">'+
-    (ok?'<button type="button" class="btn" data-act="abdl" data-cid="'+esc(cid)+'" data-age="ship">받기</button>':'<span class="hint">출하 정보를 넣으면 만들어짐</span>')+'</div></div>';
+  var best=null,all=S.settleAll||{};
+  Object.keys(all).forEach(function(cid){var d=all[cid];if(!d||!d.shipBackedUp)return;var dt=(d.ship&&d.ship.date)||'';if(!best||dt>best.d)best={cid:cid,d:dt};});
+  var c=best&&cycleById(best.cid);
+  box.innerHTML='<button type="button" class="btn supopen" data-act="sup-open">'+EM('📦')+'농장 소모비품 현황</button>'+
+    (best&&c?'<button type="button" class="bkline" data-act="abdl" data-cid="'+esc(best.cid)+'" data-age="ship" aria-label="최근 백업 받기">'+EM('💾')+'최근 백업 '+dot(best.d)+' <small>('+dot(c.stockDate)+' 입식 출하)</small></button>':
+      '<p class="hint bkline">'+EM('💾')+'최근 백업 없음 <small>(정산에 출하 정보를 넣으면 자동 백업)</small></p>');
 }
 async function downloadAutoBk(cid,age){
   var c=cycleById(cid);if(!c||!S.db)return;
@@ -3728,6 +3879,7 @@ function bind(){
 
   document.addEventListener('click',function(e){
     if(e.target.id==='dateIn'){try{if(e.target.showPicker)e.target.showPicker();}catch(x){}}
+    var sc=e.target.closest('[data-supcat]');if(sc){S.supCat=sc.dataset.supcat;S.supAct=null;supRender();return;}
     var ag=e.target.closest('[data-ai]');if(ag){aiGo(ag.dataset.ai);return;}
     var ad=e.target.closest('[data-aid]');if(ad){S.aiDays=Number(ad.dataset.aid);document.querySelectorAll('[data-aid]').forEach(function(b){b.setAttribute('aria-pressed',String(b===ad));});return;}
     var a=e.target.closest('[data-act]');
@@ -3739,6 +3891,9 @@ function bind(){
       if(act==='form-toggle'){var fbd=$('formBody');openForm(!!(fbd&&fbd.hidden));return;}
       if(act==='fd-ok'){feedSave(Number(a.dataset.h));return;}
       if(act==='md-add'){medAdd();return;}
+      if(act==='cyc-more'){S.cycAll=!S.cycAll;fillList();return;}
+      if(act==='sup-open'){supOpen();return;}
+      if(act.indexOf('sup-')===0){supAct(act,a);return;}
       if(act==='ai-copy'){aiGo(null);return;}
       if(act==='md-open'){var mb2=$('mdBody');medOpen(!!(mb2&&mb2.hidden));return;}
       if(act==='md-all'){var mb=document.querySelectorAll('.mdh'),allOn=Array.prototype.every.call(mb,function(x){return x.checked;});mb.forEach(function(x){x.checked=!allOn;});return;}
@@ -3917,6 +4072,7 @@ function bind(){
   });
   document.addEventListener('input',function(e){
     var t=e.target;
+    if(t&&t.id==='supQ'){S.supQ=t.value;var pos=t.selectionStart;supRender();var q2=$('supQ');if(q2){q2.focus();try{q2.setSelectionRange(pos,pos);}catch(x){}}return;}
     if(t&&t.id==='aiPerf'){S.aiPerf=!!t.checked;aiPrep();aiStat();return;}
     if(t&&t.id==='tdSrch'){clearTimeout(timers.srch);timers.srch=setTimeout(renderSearch,200);return;}
     if(t&&t.id==='nTotal'){updatePrev();return;}
@@ -3979,7 +4135,7 @@ async function init(){
     S.db.collection('settle').onSnapshot(function(sn){
       if(sn.empty&&sn.metadata&&sn.metadata.fromCache)return;
       var m={},all={};sn.docs.forEach(function(d){var x=d.data();all[d.id]=x;if(x&&x.ship)m[d.id]={date:x.ship.date||'',ready:shipReady(x)};});
-      S.shipMap=m;S.settleAll=all;if(S.tab==='graph')renderGraph();if($('cycList'))fillList();renderHeader();
+      S.shipMap=m;S.settleAll=all;if(S.tab==='graph')renderGraph();if($('cycList'))fillList();refreshAutoBk();renderHeader();
     },function(e){});
   }catch(e){}}
   if(isOwner()){try{
