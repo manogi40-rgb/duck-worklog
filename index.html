@@ -684,7 +684,7 @@ function ageOf(c,d){return dayNum(d)-dayNum(c.stockDate)+1;}
 window.__wlBadge=function(){lastBadge=null;updateBadge();if(S.tab==='home')fillList();renderHeader();};
 var S={db:null,user:null,uid:null,canWrite:true,cycles:[],ready:false,cid:null,date:todayStr(),tab:'home',editId:null,delId:null,restore:null,dl:null,settings:null,imp:null,stale:false,cyclesDef:false,sync:{e:true,d:true},g:{ship:{},shipPending:{},mode:'house',metric:'temp',win:'all',cum:false,off:{},table:false,scope:'all',sel:[],color:{},cache:{},pending:{},selInit:false,mets:['drate','temp'],mark:'rot',preset:'base'},
   entries:new Map(),days:new Map(),filter:'all',unsubs:[],inKey:null,avgKey:null,status:'저장소 연결 중…',step:'start',dbg:{}};
-var VER='v49';
+var VER='v50';
 function dbgTxt(){var d=S.dbg,k,o=[VER];for(k in d)o.push(k+':'+d[k]);return o.join(' · ');}
 
 function cyc(){for(var i=0;i<S.cycles.length;i++){if(S.cycles[i].id===S.cid)return S.cycles[i];}return null;}
@@ -1278,15 +1278,13 @@ function renderEnv(){
 }
 function wxCell(d){
   var od=dayDoc(S.cid,d,0);if(!od)return '–';
-  var mm=extMM(od),top='',sec=[];
+  var top='';   /* 바깥 온습도는 기록 표의 온도·습도 칸에 따로 나온다(v50) */
   if(od.wx)top+='<span class="wxi">'+(WX[od.wx]?WX[od.wx][0]:'🌤️')+'</span>';
   if(isNum(od.pr)&&od.pr>0)top+='<span>☔'+od.pr.toFixed(1)+'mm</span>';
   if(isNum(od.ws))top+='<span>💨'+od.ws.toFixed(1)+'m/s</span>';
   if(wdName(od.wd))top+='<small>'+esc(wdName(od.wd))+'</small>';
-  if(mm.tmax!=null||mm.tmin!=null)sec.push(fmtT(mm.tmax)+'/'+fmtT(mm.tmin)+'℃');
-  if(mm.hmax!=null||mm.hmin!=null)sec.push(fmtT(mm.hmax)+'/'+fmtT(mm.hmin)+'%');
-  if(!top&&!sec.length)return '–';
-  return (top?'<div class="wxc">'+top+'</div>':'')+(sec.length?'<div class="wxs">'+sec.join(' · ')+'</div>':'');
+  if(!top)return '–';
+  return '<div class="wxc">'+top+'</div>';
 }
 
 /* 입력 탭 */
@@ -1592,13 +1590,19 @@ function renderLog(){
         var wt=workText(dd);if(wt)works.push((hs.length>1?h+'동 ':'')+wt);}
     });
     tc+=cull;td+=dead;tf+=feed;
-    var a=ageOf(c,d);
+    var a=ageOf(c,d),envT,envH;
+    if(allV){var ex=extMM(dayDoc(S.cid,d,0));
+      if(ex.tmax!=null||ex.tmin!=null)envT=fmtT(ex.tmax)+' · '+fmtT(ex.tmin)+'<small>바깥</small>';
+      if(ex.hmax!=null||ex.hmin!=null)envH=fmtT(ex.hmax)+' · '+fmtT(ex.hmin)+'<small>바깥</small>';}
+    var hasT=T.tmax.length||T.tmin.length,hasH=T.hmax.length||T.hmin.length,avgS=allV?'<small>동 평균</small>':'';
+    if(envT==null)envT=fmtT(mean(T.tmax))+' · '+fmtT(mean(T.tmin))+(hasT?avgS:'');
+    if(envH==null)envH=fmtT(mean(T.hmax))+' · '+fmtT(mean(T.hmin))+(hasH?avgS:'');
     var row='<tr><td><button type="button" class="datebtn" data-d="'+d+'">'+d.slice(5).replace('-','.')+'<small>'+a+'일령</small></button></td>'+
       (allV?'<td>'+wxCell(d)+'</td>':'')+'<td>'+fmtN(cull)+'</td><td>'+fmtN(dead)+'</td><td>'+fmtN(feed)+'</td>'+
       (function(){var r=SB[d]||{};if(r.wat!=null){tw+=r.wat;hasW=true;}
         return '<td>'+(r.wat!=null?watTxt(r.wat)+'<small>'+(r.wpp!=null?wppTxt(r.wpp)+' mL/마리':'')+'</small>':'–')+'</td>'+
           '<td>'+(r.fdm!=null?fmtMin(r.fdm)+(r.fdmL.length>1?'<small>동 평균</small>':''):'–')+'</td>';})()+
-      '<td>'+fmtT(mean(T.tmax))+' · '+fmtT(mean(T.tmin))+'</td><td>'+fmtT(mean(T.hmax))+' · '+fmtT(mean(T.hmin))+'</td><td>'+(works.length?esc(works.join(' / ')):'–')+'</td></tr>';
+      '<td>'+envT+'</td><td>'+envH+'</td><td>'+(works.length?esc(works.join(' / ')):'–')+'</td></tr>';
     if(memos.length)row+='<tr><td colspan="'+(allV?10:9)+'" class="memo-row">'+esc(memos.join('  /  '))+'</td></tr>';
     if(meds.length)row+='<tr><td colspan="'+(allV?10:9)+'" class="memo-row">'+EM('💊')+'약품 · '+esc(meds.join('  /  '))+'</td></tr>';
     return row;
