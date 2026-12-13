@@ -684,7 +684,7 @@ function ageOf(c,d){return dayNum(d)-dayNum(c.stockDate)+1;}
 window.__wlBadge=function(){lastBadge=null;updateBadge();if(S.tab==='home')fillList();renderHeader();};
 var S={db:null,user:null,uid:null,canWrite:true,cycles:[],ready:false,cid:null,date:todayStr(),tab:'home',editId:null,delId:null,restore:null,dl:null,settings:null,imp:null,stale:false,cyclesDef:false,sync:{e:true,d:true},g:{ship:{},shipPending:{},mode:'house',metric:'temp',win:'all',cum:false,off:{},table:false,scope:'all',sel:[],color:{},cache:{},pending:{},selInit:false,mets:['drate','temp'],mark:'rot',preset:'base'},
   entries:new Map(),days:new Map(),filter:'all',unsubs:[],inKey:null,avgKey:null,status:'저장소 연결 중…',step:'start',dbg:{}};
-var VER='v50';
+var VER='v51';
 function dbgTxt(){var d=S.dbg,k,o=[VER];for(k in d)o.push(k+':'+d[k]);return o.join(' · ');}
 
 function cyc(){for(var i=0;i<S.cycles.length;i++){if(S.cycles[i].id===S.cid)return S.cycles[i];}return null;}
@@ -1592,24 +1592,24 @@ function renderLog(){
     tc+=cull;td+=dead;tf+=feed;
     var a=ageOf(c,d),envT,envH;
     if(allV){var ex=extMM(dayDoc(S.cid,d,0));
-      if(ex.tmax!=null||ex.tmin!=null)envT=fmtT(ex.tmax)+' · '+fmtT(ex.tmin)+'<small>바깥</small>';
-      if(ex.hmax!=null||ex.hmin!=null)envH=fmtT(ex.hmax)+' · '+fmtT(ex.hmin)+'<small>바깥</small>';}
+      if(ex.tmax!=null||ex.tmin!=null)envT=fmtT(ex.tmax)+' / '+fmtT(ex.tmin)+'<small>바깥</small>';
+      if(ex.hmax!=null||ex.hmin!=null)envH=fmtT(ex.hmax)+' / '+fmtT(ex.hmin)+'<small>바깥</small>';}
     var hasT=T.tmax.length||T.tmin.length,hasH=T.hmax.length||T.hmin.length,avgS=allV?'<small>동 평균</small>':'';
-    if(envT==null)envT=fmtT(mean(T.tmax))+' · '+fmtT(mean(T.tmin))+(hasT?avgS:'');
-    if(envH==null)envH=fmtT(mean(T.hmax))+' · '+fmtT(mean(T.hmin))+(hasH?avgS:'');
+    if(envT==null)envT=fmtT(mean(T.tmax))+' / '+fmtT(mean(T.tmin))+(hasT?avgS:'');
+    if(envH==null)envH=fmtT(mean(T.hmax))+' / '+fmtT(mean(T.hmin))+(hasH?avgS:'');
     var row='<tr><td><button type="button" class="datebtn" data-d="'+d+'">'+d.slice(5).replace('-','.')+'<small>'+a+'일령</small></button></td>'+
-      (allV?'<td>'+wxCell(d)+'</td>':'')+'<td>'+fmtN(cull)+'</td><td>'+fmtN(dead)+'</td><td>'+fmtN(feed)+'</td>'+
+      '<td>'+fmtN(cull)+'</td><td>'+fmtN(dead)+'</td><td>'+fmtN(feed)+'</td>'+
       (function(){var r=SB[d]||{};if(r.wat!=null){tw+=r.wat;hasW=true;}
         return '<td>'+(r.wat!=null?watTxt(r.wat)+'<small>'+(r.wpp!=null?wppTxt(r.wpp)+' mL/마리':'')+'</small>':'–')+'</td>'+
           '<td>'+(r.fdm!=null?fmtMin(r.fdm)+(r.fdmL.length>1?'<small>동 평균</small>':''):'–')+'</td>';})()+
-      '<td>'+envT+'</td><td>'+envH+'</td><td>'+(works.length?esc(works.join(' / ')):'–')+'</td></tr>';
+      '<td>'+envT+'</td><td>'+envH+'</td>'+(allV?'<td>'+wxCell(d)+'</td>':'')+'<td>'+(works.length?esc(works.join(' / ')):'–')+'</td></tr>';
     if(memos.length)row+='<tr><td colspan="'+(allV?10:9)+'" class="memo-row">'+esc(memos.join('  /  '))+'</td></tr>';
     if(meds.length)row+='<tr><td colspan="'+(allV?10:9)+'" class="memo-row">'+EM('💊')+'약품 · '+esc(meds.join('  /  '))+'</td></tr>';
     return row;
   }).join('');
   $('pane-log').innerHTML='<div class="cardhead"><h2 style="margin:0;font-family:var(--font-display);font-weight:400;font-size:22px">'+IC('calendar')+'날짜별 기록</h2>'+segHTML()+'</div>'+
-    (dates.length?'<div class="card"><div class="scroll"><table class="tbl"><thead><tr><th>'+IC('calendar')+'날짜</th>'+(allV?'<th>'+IC('weather')+'날씨</th>':'')+'<th>'+IC('cull')+'도태</th><th>'+IC('dead')+'폐사</th><th>'+IC('feed')+'사료 입고(kg)</th><th>'+EM('💧')+'급수(L)<br><small>마리당</small></th><th>'+EM('⏱️')+'급이시간</th><th>'+IC('temp')+'온도 최고·최저</th><th>'+IC('humi')+'습도 최고·최저</th><th>'+IC('tractor')+'작업</th></tr></thead><tbody>'+body+
-    '</tbody><tfoot><tr><td>누계</td>'+(allV?'<td></td>':'')+'<td>'+fmtN(tc)+'</td><td>'+fmtN(td)+'</td><td>'+fmtN(tf)+'</td><td>'+(hasW?watTxt(tw):'')+'</td><td></td><td></td><td></td><td></td></tr></tfoot></table></div>'+
+    (dates.length?'<div class="card"><div class="scroll"><table class="tbl"><thead><tr><th>'+IC('calendar')+'날짜</th><th>'+IC('cull')+'도태</th><th>'+IC('dead')+'폐사</th><th>'+IC('feed')+'사료 입고(kg)</th><th>'+EM('💧')+'급수(L)<br><small>마리당</small></th><th>'+EM('⏱️')+'급이시간</th><th>'+IC('temp')+'온도 최고/최저</th><th>'+IC('humi')+'습도 최고/최저</th>'+(allV?'<th>'+IC('weather')+'날씨</th>':'')+'<th>'+IC('tractor')+'작업</th></tr></thead><tbody>'+body+
+    '</tbody><tfoot><tr><td>누계</td><td>'+fmtN(tc)+'</td><td>'+fmtN(td)+'</td><td>'+fmtN(tf)+'</td><td>'+(hasW?watTxt(tw):'')+'</td><td></td><td></td><td></td>'+(allV?'<td></td>':'')+'<td></td></tr></tfoot></table></div>'+
     (hasW?'':'<p class="hint">급수·급이시간은 스마트팜(라즈베리파이) 자료가 들어오면 자동으로 채워집니다.</p>')+'</div>'
     :'<div class="state"><p>아직 입력한 기록이 없습니다. 입력 탭에서 도태·폐사·사료·온도를 넣으면 날짜별로 모입니다.</p></div>');
 }
