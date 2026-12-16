@@ -686,7 +686,7 @@ function ageOf(c,d){return dayNum(d)-dayNum(c.stockDate)+1;}
 window.__wlBadge=function(){lastBadge=null;updateBadge();if(S.tab==='home')fillList();renderHeader();};
 var S={db:null,user:null,uid:null,canWrite:true,cycles:[],ready:false,cid:null,date:todayStr(),tab:'home',editId:null,delId:null,restore:null,dl:null,settings:null,imp:null,stale:false,cyclesDef:false,sync:{e:true,d:true},g:{ship:{},shipPending:{},mode:'house',metric:'temp',win:'all',cum:false,off:{},table:false,scope:'all',sel:[],color:{},cache:{},pending:{},selInit:false,mets:['drate','temp'],mark:'rot',preset:'base'},
   entries:new Map(),days:new Map(),filter:'all',unsubs:[],inKey:null,avgKey:null,status:'저장소 연결 중…',step:'start',dbg:{}};
-var VER='v53';
+var VER='v54';
 function dbgTxt(){var d=S.dbg,k,o=[VER];for(k in d)o.push(k+':'+d[k]);return o.join(' · ');}
 
 function cyc(){for(var i=0;i<S.cycles.length;i++){if(S.cycles[i].id===S.cid)return S.cycles[i];}return null;}
@@ -1534,11 +1534,19 @@ function mvrCalc(p,date){
   var MVD=mvDates(),out=PENS[p].filter(function(h){return h!==p&&MVD[h]===date;});
   var stay=PENS[p].filter(function(h){var m=MVD[h];return !m||m>=date;}),sn=0,on=0;
   stay.forEach(function(h){sn+=(S.nowH&&S.nowH[h])||0;if(h!==p)on+=(S.nowH&&S.nowH[h])||0;});
-  var gp=0,mk=0,ft=null,fat='';
+  var gp=0,mk=0,ft=null,fat='',c=cyc(),pd={},oth=[];
   S.entries.forEach(function(e){
     if(!e||e.t!=='feed'||e.c!==S.cid||!e.d||e.d>=date||stay.indexOf(e.h)<0)return;
-    if(e.h===p){gp+=Number(e.q)||0;var k=e.d+'|'+String(1e13+(e.at||0));if(ftLabel(e.ft)&&k>fat){fat=k;ft=e.ft;}}
+    if(e.h===p){var q=Number(e.q)||0;gp+=q;var kk=e.d+'|'+ftKey(e.ft);pd[kk]=(pd[kk]||0)+q;var k=e.d+'|'+String(1e13+(e.at||0));if(ftLabel(e.ft)&&k>fat){fat=k;ft=e.ft;}}
     else if(e.pen===p)mk+=Number(e.q)||0;
+    else if(!e.pen)oth.push(e);
+  });
+  /* 표시가 없는 예전 기록: 같은 날·같은 사료를 사료통 동과 마릿수 비율(±10%)로 나눠 받은 것이면 사료통 버튼으로 넣은 것으로 본다.
+     2·3동 사료통에 따로 미리 받아 둔 사료는 비율이 맞지 않아 빠진다 */
+  var hp=headsOf(c,p);
+  oth.forEach(function(e){
+    var q=Number(e.q)||0,pq=pd[e.d+'|'+ftKey(e.ft)]||0,hh=headsOf(c,e.h);
+    if(q>0&&pq>0&&hp>0&&hh>0&&Math.abs((q/pq)/(hh/hp)-1)<0.1)mk+=q;
   });
   return {out:out,stay:stay,sn:sn,on:on,gp:Math.round(gp*10)/10,auto:Math.round((gp+mk)*10)/10,ft:ft};
 }
@@ -1575,7 +1583,7 @@ function renderMvBar(c,MVD){
     var out=PENS[p].filter(function(h){return h!==p&&MVD[h]===S.date;});if(!out.length)return '';
     var mr=(dayDoc(S.cid,S.date,p)||{}).mvr||null,kg=mr&&isNum(mr.kg)?mr.kg:null,M=mvrCalc(p,S.date),tv=mr&&isNum(mr.t)?mr.t:null;
     return '<div class="mvr"><span>'+EM('🍽️')+'<b>'+p+'동 사료통 정산</b><small>'+PENS[p].join('·')+'동 칸막이 오리가 먹은 양만 마릿수대로 나눕니다 · 남은 양을 모르면 비워 두세요</small></span>'+
-      '<label class="mvl">분동 전까지 '+p+'동 사료통에 넣은 사료<small>기록 '+fmtN(M.auto)+' kg · 다르면 고쳐 넣으세요</small></label>'+
+      '<label class="mvl">분동 전까지 '+p+'동 사료통에 넣은 사료<small>기록으로 찾은 양 '+fmtN(M.auto)+' kg · 다르면 고쳐 넣으세요</small></label>'+
       '<input class="mvtin" type="text" inputmode="decimal" autocomplete="off" data-p="'+p+'" placeholder="'+M.auto+'" value="'+(tv!=null?tv:'')+'" aria-label="'+p+'동 사료통에 넣은 사료 kg">'+
       '<label class="mvl">분동 날 아침 남은 사료</label>'+
       '<input class="mvrin" type="text" inputmode="decimal" autocomplete="off" data-p="'+p+'" placeholder="kg" value="'+(kg!=null?kg:'')+'" aria-label="'+p+'동 사료통 남은 사료 kg">'+
