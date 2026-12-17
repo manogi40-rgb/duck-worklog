@@ -686,7 +686,7 @@ function ageOf(c,d){return dayNum(d)-dayNum(c.stockDate)+1;}
 window.__wlBadge=function(){lastBadge=null;updateBadge();if(S.tab==='home')fillList();renderHeader();};
 var S={db:null,user:null,uid:null,canWrite:true,cycles:[],ready:false,cid:null,date:todayStr(),tab:'home',editId:null,delId:null,restore:null,dl:null,settings:null,imp:null,stale:false,cyclesDef:false,sync:{e:true,d:true},g:{ship:{},shipPending:{},mode:'house',metric:'temp',win:'all',cum:false,off:{},table:false,scope:'all',sel:[],color:{},cache:{},pending:{},selInit:false,mets:['drate','temp'],mark:'rot',preset:'base'},
   entries:new Map(),days:new Map(),filter:'all',unsubs:[],inKey:null,avgKey:null,status:'저장소 연결 중…',step:'start',dbg:{}};
-var VER='v56';
+var VER='v57';
 function dbgTxt(){var d=S.dbg,k,o=[VER];for(k in d)o.push(k+':'+d[k]);return o.join(' · ');}
 
 function cyc(){for(var i=0;i<S.cycles.length;i++){if(S.cycles[i].id===S.cid)return S.cycles[i];}return null;}
@@ -3023,19 +3023,19 @@ function cmpStore(cid){
   if(!src||src.err||src.ls||!(si&&si.date&&si.W>0))return;
   try{
     var m={},KEEP=['tmax','tmin','hmax','hmin','tm','tn','te','hm','hn','he','wat','fdm','rem'];
-    src.entries.forEach(function(e){if(!e||!e.d||e.h==null||!e.t)return;var k=e.d+'|'+e.h+'|'+e.t;m[k]=(m[k]||0)+(Number(e.q)||0);});
+    src.entries.forEach(function(e){if(!e||!e.d||e.h==null||!e.t)return;var k=e.d+'|'+e.h+'|'+e.t+'|'+(e.t==='feed'?(e.ft||'')+'|'+(e.pen||0):'|0');m[k]=(m[k]||0)+(Number(e.q)||0);});
     var ds=src.days.map(function(d){
       if(!d||!d.d||d.h==null)return null;var o={d:d.d,h:d.h};if(d.rot===true)o.rot=true;if(d.hk===true)o.hk=true;if(d.mv===true)o.mv=true;if(isNum(d.hkg))o.hkg=d.hkg;if(d.med&&String(d.med).trim())o.med=String(d.med);
-      KEEP.forEach(function(f){if(isNum(d[f]))o[f]=d[f];});return o;
+      KEEP.forEach(function(f){if(isNum(d[f]))o[f]=d[f];});if(d.mvr&&typeof d.mvr==='object')o.mvr=d.mvr;return o;
     }).filter(Boolean);
-    lsSet('wl-g-'+cid,JSON.stringify({v:3,e:Object.keys(m).map(function(k){var p=k.split('|');return [p[0],Number(p[1]),p[2],Math.round(m[k]*10)/10];}),d:ds,ship:si}));
+    lsSet('wl-g-'+cid,JSON.stringify({v:4,e:Object.keys(m).map(function(k){var p=k.split('|');return [p[0],Number(p[1]),p[2],Math.round(m[k]*10)/10,p[3]||'',Number(p[4])||0];}),d:ds,ship:si}));
   }catch(e){}
 }
 function cmpLoad(cid){
   try{
     var o=JSON.parse(lsGet('wl-g-'+cid)||'null');
-    if(!o||o.v!==3||!Array.isArray(o.e)||!Array.isArray(o.d))return null;
-    return {src:{ls:true,entries:o.e.map(function(a){return {d:a[0],h:a[1],t:a[2],q:a[3]};}),days:o.d},ship:o.ship||null};
+    if(!o||o.v!==4||!Array.isArray(o.e)||!Array.isArray(o.d))return null;
+    return {src:{ls:true,entries:o.e.map(function(a){var e={d:a[0],h:a[1],t:a[2],q:a[3]};if(a[4])e.ft=a[4];if(a[5])e.pen=a[5];return e;}),days:o.d},ship:o.ship||null};
   }catch(e){return null;}
 }
 function cycSrc(cid){
@@ -3083,7 +3083,7 @@ function feedSeries(c,q,rem,hf,endShip){
     var a=dayNum(fd[i]),qty=q[fd[i]]+(rem[fd[i]]||0),open=i+1>=fd.length,b,used;
     if(!open){
       b=dayNum(fd[i+1])-1;used=qty-(rem[fd[i+1]]||0);
-      if(used<0)used=qty;/* 남은 재고를 잘못 넣은 경우: 다 먹은 것으로 */
+      if(used<0)used=0;/* 남은 재고가 들어간 양보다 많게 적힌 경우: 다 먹은 것으로 보지 않고 0 */
     }else if(endShip){b=dayNum(endShip);used=qty;}
     else{
       b=Math.min(dayNum(todayStr()),dayNum(maxDateOf(c)));if(b<a)break;
@@ -3113,8 +3113,11 @@ function feedPrep(c,src,si){
   var hc={},heads=function(h,n){var k=h+'_'+n;if(hc[k]!=null)return hc[k];var l=0,o=loss[h]||{};for(var d in o)if(dayNum(d)<n)l+=o[d];return (hc[k]=headsOf(c,h)-l);};
   var remOf=function(h,from){var r={};src.days.forEach(function(dd){if(dd&&dd.h===h&&dd.d&&(!from||dd.d>=from)&&typeof dd.rem==='number'&&isFinite(dd.rem)&&dd.rem>0)r[dd.d]=dd.rem;});return r;};
   var add=function(o,d,v){o[d]=(o[d]||0)+v;};
+  var other={};/* 날짜|사료 → 그날 표시 없이 사료가 들어간 칸막이 동(2·3·4동) 묶음 */
   /* 입식일 전에 미리 받아 둔 사료는 입식일에 넣은 것으로 */
   var feeds={};src.entries.forEach(function(e){if(e&&e.t==='feed'&&e.d&&e.h>=1)(feeds[e.h]=feeds[e.h]||[]).push(e.d<c.stockDate?Object.assign({},e,{d:c.stockDate}):e);});
+  [2,3,4].forEach(function(h){(feeds[h]||[]).forEach(function(e){if(!e.pen&&(Number(e.q)||0)>0){var k=e.d+'|'+ftKey(e.ft);(other[k]=other[k]||{})[PEN[h]]=1;}});});
+  feeds[0]={};Object.keys(other).forEach(function(k){if(other[k][1]&&other[k][5])feeds[0][k]=1;});
   [1,5].forEach(function(p){
     var mem=PENS[p].filter(function(h){return h!==p;}),poolQ={},own={},pd={},hp=headsOf(c,p);
     /* 분동 기록도, 사료통 버튼 기록도 없는 파트(예전처럼 동마다 따로 입식)는 동마다 따로 계산 */
@@ -3130,7 +3133,10 @@ function feedPrep(c,src,si){
         if(M&&e.d>M){add(oq,e.d,v);return;}
         if(M&&e.d===M&&!(e.pen===p)){add(oq,M,v);return;}
         var pq=pd[e.d+'|'+ftKey(e.ft)]||0;
-        var share=e.pen===p||(v>0&&pq>0&&hp>0&&hh>0&&Math.abs((v/pq)/(hh/hp)-1)<0.1);
+        /* 표시 없는 예전 기록: 같은 날 사료통 동과 마릿수 비율로 나뉘었으면 사료통 몫. 단, 같은 날 다른 칸막이 동에도 표시 없이 들어갔으면
+           '동별' 배분(자기 사료통에 미리 받아 둔 사료)이다 */
+        var allH=!e.pen&&(feeds[0]||{})[e.d+'|'+ftKey(e.ft)];
+        var share=e.pen===p||(!allH&&v>0&&pq>0&&hp>0&&hh>0&&Math.abs((v/pq)/(hh/hp)-1)<0.1);
         if(share)add(poolQ,e.d,v);
         else if(M)add(oq,M,v);/* 자기 사료통에 미리 받아 둔 사료 → 분동 날부터 */
       });
