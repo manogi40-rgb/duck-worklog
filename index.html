@@ -686,7 +686,7 @@ function ageOf(c,d){return dayNum(d)-dayNum(c.stockDate)+1;}
 window.__wlBadge=function(){lastBadge=null;updateBadge();if(S.tab==='home')fillList();renderHeader();};
 var S={db:null,user:null,uid:null,canWrite:true,cycles:[],ready:false,cid:null,date:todayStr(),tab:'home',editId:null,delId:null,restore:null,dl:null,settings:null,imp:null,stale:false,cyclesDef:false,sync:{e:true,d:true},g:{ship:{},shipPending:{},mode:'house',metric:'temp',win:'all',cum:false,off:{},table:false,scope:'all',sel:[],color:{},cache:{},pending:{},selInit:false,mets:['drate','temp'],mark:'rot',preset:'base'},
   entries:new Map(),days:new Map(),filter:'all',unsubs:[],inKey:null,avgKey:null,status:'저장소 연결 중…',step:'start',dbg:{}};
-var VER='v55';
+var VER='v56';
 function dbgTxt(){var d=S.dbg,k,o=[VER];for(k in d)o.push(k+':'+d[k]);return o.join(' · ');}
 
 function cyc(){for(var i=0;i<S.cycles.length;i++){if(S.cycles[i].id===S.cid)return S.cycles[i];}return null;}
@@ -3073,16 +3073,11 @@ function feedW(a){
   for(var i=1;i<F.length;i++)if(a<=F[i][0])return F[i-1][1]+(F[i][1]-F[i-1][1])*(a-F[i-1][0])/(F[i][0]-F[i-1][0]);
   return F[F.length-1][1];
 }
-function feedHouseDays(c,src,h,si){
-  var q={},rem={},out={};
-  src.entries.forEach(function(e){if(e&&e.h===h&&e.t==='feed'&&e.d&&e.d>=c.stockDate){q[e.d]=(q[e.d]||0)+(Number(e.q)||0);}});
-  src.days.forEach(function(dd){if(dd&&dd.h===h&&dd.d&&typeof dd.rem==='number'&&isFinite(dd.rem)&&dd.rem>0)rem[dd.d]=dd.rem;});
-  var endShip=(si&&si.date)?si.date:null;
-  var fd=Object.keys(q).filter(function(d){return q[d]>0&&(!endShip||d<=endShip);}).sort();
+/* 구간 계산(공통): q = 날짜별 입고, rem = 입고 때 남은 재고, hf(n) = 그날 먹는 마릿수 */
+function feedSeries(c,q,rem,hf,endShip){
+  var out={},fd=Object.keys(q).filter(function(d){return q[d]>0&&d>=c.stockDate&&(!endShip||d<=endShip);}).sort();
   if(!fd.length)return out;
-  var lossBy={};src.entries.forEach(function(e){if(e&&e.h===h&&(e.t==='dead'||e.t==='cull')&&e.d)lossBy[e.d]=(lossBy[e.d]||0)+(Number(e.q)||0);});
-  var heads=function(n){var l=0;Object.keys(lossBy).forEach(function(d){if(dayNum(d)<n)l+=lossBy[d];});return headsOf(c,h)-l;};
-  var age0=dayNum(c.stockDate)-1,wd=function(n){return feedW(n-age0)*heads(n);};
+  var age0=dayNum(c.stockDate)-1,wd=function(n){return feedW(n-age0)*Math.max(0,hf(n));};
   var rates=[];/* 끝난 구간의 [가운데 날, 배율 = 먹은 양 ÷ Σ(마릿수×섭취 비율)] */
   for(var i=0;i<fd.length;i++){
     var a=dayNum(fd[i]),qty=q[fd[i]]+(rem[fd[i]]||0),open=i+1>=fd.length,b,used;
@@ -3105,6 +3100,57 @@ function feedHouseDays(c,src,h,si){
   }
   return out;
 }
+/* 분동 전에는 칸막이 안 동들(1·2·3동 / 4·5동)이 사료통 동(1동·5동) 사료통을 같이 먹는다.
+   그래서 사료통 동 + 아직 안 옮긴 동을 한 묶음으로 계산해 마리당 하루치를 구하고, 그걸 각 동 마릿수대로 나눈다.
+     묶음에 넣는 사료: 사료통 동 기록 전부 + 옮길 동 기록 중 사료통 몫(사료통 버튼 표시, 또는 같은 날 사료통 동과 마릿수 비율로 나눈 예전 기록)
+                      + 분동 날 정산으로 오간 양(사료통 동 기록과 합치면 0)
+   옮긴 동의 자기 사료통 사료(분동 전에 미리 받아 둔 것)는 분동한 날 넣은 것으로 보고 그날부터 그 동 계산에 쓴다. */
+function feedPrep(c,src,si){
+  var key=JSON.stringify([c.id,c.stockDate,c.heads||null,si&&si.date||null,todayStr()]);
+  if(src._fp&&src._fpK===key&&src._fpE===src.entries&&src._fpD===src.days)return src._fp;
+  var MVD=mvOf(src.days),endShip=(si&&si.date)?si.date:null,R={};
+  var loss={};src.entries.forEach(function(e){if(e&&(e.t==='dead'||e.t==='cull')&&e.d&&e.h>=1){var o=loss[e.h]=loss[e.h]||{};o[e.d]=(o[e.d]||0)+(Number(e.q)||0);}});
+  var hc={},heads=function(h,n){var k=h+'_'+n;if(hc[k]!=null)return hc[k];var l=0,o=loss[h]||{};for(var d in o)if(dayNum(d)<n)l+=o[d];return (hc[k]=headsOf(c,h)-l);};
+  var remOf=function(h,from){var r={};src.days.forEach(function(dd){if(dd&&dd.h===h&&dd.d&&(!from||dd.d>=from)&&typeof dd.rem==='number'&&isFinite(dd.rem)&&dd.rem>0)r[dd.d]=dd.rem;});return r;};
+  var add=function(o,d,v){o[d]=(o[d]||0)+v;};
+  /* 입식일 전에 미리 받아 둔 사료는 입식일에 넣은 것으로 */
+  var feeds={};src.entries.forEach(function(e){if(e&&e.t==='feed'&&e.d&&e.h>=1)(feeds[e.h]=feeds[e.h]||[]).push(e.d<c.stockDate?Object.assign({},e,{d:c.stockDate}):e);});
+  [1,5].forEach(function(p){
+    var mem=PENS[p].filter(function(h){return h!==p;}),poolQ={},own={},pd={},hp=headsOf(c,p);
+    /* 분동 기록도, 사료통 버튼 기록도 없는 파트(예전처럼 동마다 따로 입식)는 동마다 따로 계산 */
+    var penUsed=mem.some(function(h){return MVD[h]||(feeds[h]||[]).some(function(e){return e.pen===p;});})||(feeds[p]||[]).some(function(e){return e.pen===p;});
+    if(!penUsed){PENS[p].forEach(function(h){var q={};(feeds[h]||[]).forEach(function(e){add(q,e.d,Number(e.q)||0);});R[h]=feedSeries(c,q,remOf(h),function(n){return heads(h,n);},endShip);});return;}
+    var inPool=function(h,n){return h===p||!MVD[h]||n<dayNum(MVD[h]);};
+    (feeds[p]||[]).forEach(function(e){var v=Number(e.q)||0;add(poolQ,e.d,v);var k=e.d+'|'+ftKey(e.ft);pd[k]=(pd[k]||0)+v;});
+    mem.forEach(function(h){
+      var M=MVD[h],oq=own[h]={},hh=headsOf(c,h);
+      var adj=0;if(M){src.days.forEach(function(dd){if(dd&&dd.h===p&&dd.d===M&&dd.mvr&&typeof dd.mvr[h]==='number')adj=-dd.mvr[h];});}
+      (feeds[h]||[]).forEach(function(e){
+        var v=Number(e.q)||0;
+        if(M&&e.d>M){add(oq,e.d,v);return;}
+        if(M&&e.d===M&&!(e.pen===p)){add(oq,M,v);return;}
+        var pq=pd[e.d+'|'+ftKey(e.ft)]||0;
+        var share=e.pen===p||(v>0&&pq>0&&hp>0&&hh>0&&Math.abs((v/pq)/(hh/hp)-1)<0.1);
+        if(share)add(poolQ,e.d,v);
+        else if(M)add(oq,M,v);/* 자기 사료통에 미리 받아 둔 사료 → 분동 날부터 */
+      });
+      if(M&&adj){add(oq,M,-adj);add(poolQ,M,adj);}/* 분동 정산으로 오간 양: 자기 쪽에서 빼고 묶음 쪽으로 */
+    });
+    var ph=function(n){var t=0;PENS[p].forEach(function(h){if(inPool(h,n))t+=heads(h,n);});return t;};
+    var pool=feedSeries(c,poolQ,remOf(p),ph,endShip);
+    PENS[p].forEach(function(h){
+      var o=R[h]={};
+      Object.keys(pool).forEach(function(d){var n=dayNum(d),t=ph(n);if(inPool(h,n)&&t>0)o[d]={kg:pool[d].kg*heads(h,n)/t,est:pool[d].est};});
+      if(h!==p&&MVD[h]){
+        var me=feedSeries(c,own[h],remOf(h,MVD[h]),function(n){return heads(h,n);},endShip);
+        Object.keys(me).forEach(function(d){if(d>=MVD[h])o[d]=me[d];});
+      }
+    });
+  });
+  src._fp=R;src._fpK=key;src._fpE=src.entries;src._fpD=src.days;
+  return R;
+}
+function feedHouseDays(c,src,h,si){return feedPrep(c,src,si)[h]||{};}
 function fppDaily(c,src,hs,si){
   var pts=[],sum={},est={},init=0;
   hs.forEach(function(h){
