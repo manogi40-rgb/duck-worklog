@@ -686,7 +686,7 @@ function ageOf(c,d){return dayNum(d)-dayNum(c.stockDate)+1;}
 window.__wlBadge=function(){lastBadge=null;updateBadge();if(S.tab==='home')fillList();renderHeader();};
 var S={db:null,user:null,uid:null,canWrite:true,cycles:[],ready:false,cid:null,date:todayStr(),tab:'home',editId:null,delId:null,restore:null,dl:null,settings:null,imp:null,stale:false,cyclesDef:false,sync:{e:true,d:true},g:{ship:{},shipPending:{},mode:'house',metric:'temp',win:'all',cum:false,off:{},table:false,scope:'all',sel:[],color:{},cache:{},pending:{},selInit:false,mets:['drate','temp'],mark:'rot',preset:'base'},
   entries:new Map(),days:new Map(),filter:'all',unsubs:[],inKey:null,avgKey:null,status:'저장소 연결 중…',step:'start',dbg:{}};
-var VER='v54';
+var VER='v55';
 function dbgTxt(){var d=S.dbg,k,o=[VER];for(k in d)o.push(k+':'+d[k]);return o.join(' · ');}
 
 function cyc(){for(var i=0;i<S.cycles.length;i++){if(S.cycles[i].id===S.cid)return S.cycles[i];}return null;}
@@ -2919,7 +2919,7 @@ function p2(n){n=String(n);return n.length<2?'0'+n:n;}
 var SER_ORDER=[1,2,3,4,5,0];
 var MET={temp:{k:'temp',label:'온도',unit:'℃'},humi:{k:'humi',label:'습도',unit:'%'},dead:{k:'dead',label:'폐사',unit:'마리'},cull:{k:'cull',label:'도태',unit:'마리'},
   loss:{k:'loss',label:'폐사+도태',unit:'마리'},
-  feed:{k:'feed',label:'사료 입고',unit:'kg'},fpp:{k:'fpp',label:'마리당 사료',unit:'kg/마리'},drate:{k:'drate',label:'폐사율',unit:'%'},fcr:{k:'fcr',label:'요구율(출하)',unit:''},
+  feed:{k:'feed',label:'사료 입고',unit:'kg'},fpp:{k:'fpp',label:'마리당 사료',unit:'누적 kg · 하루 g'},drate:{k:'drate',label:'폐사율',unit:'%'},fcr:{k:'fcr',label:'요구율(출하)',unit:''},
   fdm:{k:'fdm',label:'급이시간',unit:'분'},water:{k:'water',label:'급수량',unit:'L'},wpp:{k:'wpp',label:'마리당 급수',unit:'mL'}};
 var MET_H=['drate','loss','dead','cull','fdm','wpp','water','temp','humi','feed','fpp'],MET_C=MET_H.concat(['fcr']);
 var SMART=['fdm','water','wpp'];
@@ -3061,10 +3061,18 @@ function cycTotals(c,src,hs){
    한 동의 한 구간 = 입고한 날 ~ 다음 입고 전날
      그 구간에 먹은 양 = 이번 입고량 + 입고 때 남아 있던 재고 − 다음 입고 때 남아 있던 재고
      (남은 재고는 사료 입고 계산의 '남은 재고' 칸에 넣은 값. 안 넣었으면 0 = 다 비우고 넣은 것으로 본다)
-     하루치 = 먹은 양 ÷ 구간 날수
+     하루치 = 먹은 양을 날마다 (그날 마릿수 × 일령별 섭취 비율)대로 나눈다
+       → 같은 구간이라도 일령이 많을수록, 마릿수가 많을수록 더 먹은 것으로 나뉜다. 구간 합계는 그대로.
    마지막 구간(다음 입고가 아직 없음):
      출하했으면 출하일까지, 남은 재고 0으로 계산
-     사육 중이면 오늘까지, 앞 구간들의 마리당 하루 섭취량 추세로 '예상'해서 그린다 */
+     사육 중이면 오늘까지, 앞 구간들에서 나온 배율(실제 ÷ 섭취 비율)로 '예상'해서 그린다 */
+/* 일령별 마리당 하루 섭취 비율(육용오리 일반 곡선, g 기준 모양만 쓴다 — 실제 양은 입고량으로 맞춘다) */
+var FEED_CURVE=[[1,15],[7,60],[14,130],[21,190],[28,235],[35,265],[42,285],[49,295]];
+function feedW(a){
+  var F=FEED_CURVE;if(a<=F[0][0])return F[0][1];
+  for(var i=1;i<F.length;i++)if(a<=F[i][0])return F[i-1][1]+(F[i][1]-F[i-1][1])*(a-F[i-1][0])/(F[i][0]-F[i-1][0]);
+  return F[F.length-1][1];
+}
 function feedHouseDays(c,src,h,si){
   var q={},rem={},out={};
   src.entries.forEach(function(e){if(e&&e.h===h&&e.t==='feed'&&e.d&&e.d>=c.stockDate){q[e.d]=(q[e.d]||0)+(Number(e.q)||0);}});
@@ -3074,7 +3082,8 @@ function feedHouseDays(c,src,h,si){
   if(!fd.length)return out;
   var lossBy={};src.entries.forEach(function(e){if(e&&e.h===h&&(e.t==='dead'||e.t==='cull')&&e.d)lossBy[e.d]=(lossBy[e.d]||0)+(Number(e.q)||0);});
   var heads=function(n){var l=0;Object.keys(lossBy).forEach(function(d){if(dayNum(d)<n)l+=lossBy[d];});return headsOf(c,h)-l;};
-  var rates=[];/* 끝난 구간의 [가운데 날, 마리당 하루 kg] */
+  var age0=dayNum(c.stockDate)-1,wd=function(n){return feedW(n-age0)*heads(n);};
+  var rates=[];/* 끝난 구간의 [가운데 날, 배율 = 먹은 양 ÷ Σ(마릿수×섭취 비율)] */
   for(var i=0;i<fd.length;i++){
     var a=dayNum(fd[i]),qty=q[fd[i]]+(rem[fd[i]]||0),open=i+1>=fd.length,b,used;
     if(!open){
@@ -3083,19 +3092,16 @@ function feedHouseDays(c,src,h,si){
     }else if(endShip){b=dayNum(endShip);used=qty;}
     else{
       b=Math.min(dayNum(todayStr()),dayNum(maxDateOf(c)));if(b<a)break;
-      /* 예상: 끝난 구간들(최근 4개)의 마리당 하루 섭취량을 직선으로 이어 늘려 본다. 구간 하나가 튀어도 덜 흔들리게 */
-      var rr=rates.slice(-4);
-      for(var n=a;n<=b;n++){
-        if(!rr.length)break;
-        var r=Math.max(0,rr.length<2?rr[0][1]:linPred(rr,n));
-        out[isoDay(n)]={kg:r*heads(n),est:true};
-      }
+      /* 예상: 끝난 구간들(최근 3개)의 배율 평균 × 그날 (마릿수×섭취 비율). 일령 곡선을 따라 늘어난다 */
+      var rr=rates.slice(-3);if(!rr.length)break;
+      var k=rr.reduce(function(t,x){return t+x[1];},0)/rr.length;
+      for(var n=a;n<=b;n++)out[isoDay(n)]={kg:Math.max(0,k*wd(n)),est:true};
       break;
     }
     if(b<a)b=a;
-    var days=b-a+1,per=used/days,hsum=0;
-    for(var m=a;m<=b;m++){out[isoDay(m)]={kg:per,est:false};hsum+=heads(m);}
-    if(hsum>0)rates.push([(a+b)/2,used/hsum]);
+    var wsum=0;for(var m=a;m<=b;m++)wsum+=wd(m);
+    for(var m2=a;m2<=b;m2++)out[isoDay(m2)]={kg:wsum>0?used*wd(m2)/wsum:used/(b-a+1),est:false};
+    if(wsum>0)rates.push([(a+b)/2,used/wsum]);
   }
   return out;
 }
@@ -3113,7 +3119,7 @@ function fppDaily(c,src,hs,si){
     var d=isoDay(n);
     while(li<lk.length&&lk[li]<=d){run+=loss[lk[li]];li++;}
     var now=init-run,kg=sum[d]||0;cumF+=kg;
-    if(now>0&&sum[d]!=null){var a2=ageOf(c,d),pd=kg/now;pts.push({x:a2+0.5,y:cumF/now,s:pd,st:est[d]?pd.toFixed(3)+' 예상':null,d:d,a:a2,lab:''});}
+    if(now>0&&sum[d]!=null){var a2=ageOf(c,d),pd=kg/now;pts.push({x:a2+0.5,y:cumF/now,s:pd,st:Math.round(pd*1000)+'g'+(est[d]?' 예상':''),d:d,a:a2,lab:''});}
   }
   return pts;
 }
@@ -3306,7 +3312,7 @@ function chgHTML(k,v,base,tag){
 function metNote(k,g){
   switch(k){
     case 'fcr':return '요구율 = 출하 사료 ÷ 출하 중량(정산 탭에 출하일·중량을 넣은 입식만)';
-    case 'fpp':return '마리당 사료(kg) = 하루하루 누적, 괄호는 그날 하루치. 동마다 (입고량 + 입고 때 남은 재고 − 다음 입고 때 남은 재고) ÷ 그 사이 날수로 계산해 합침. 다음 입고가 아직 없으면 앞 구간 추세로 \'예상\'';
+    case 'fpp':return '마리당 사료 = 누적(kg), 괄호는 그날 하루치(g). 동마다 입고~다음 입고 사이에 먹은 양(입고량 + 입고 때 남은 재고 − 다음 입고 때 남은 재고)을 날마다 (마릿수 × 일령별 섭취 비율)대로 나눠 합침 — 일령이 늘수록 하루치도 늘어남. 다음 입고가 아직 없으면 앞 구간 배율로 \'예상\'';
     case 'drate':return '폐사율 = 폐사 ÷ 서류 입식 마릿수(서비스 2% 제외)'+(g.cum?' 누계':' 일별');
     case 'fdm':return '급이시간 = 급이기가 돈 시간(여러 동이면 동 평균)';
     case 'wpp':return '마리당 급수(mL) = 하루 급수량 ÷ 그날 아침 마릿수';
