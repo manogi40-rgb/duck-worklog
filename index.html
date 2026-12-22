@@ -693,7 +693,7 @@ function ageOf(c,d){return dayNum(d)-dayNum(c.stockDate)+1;}
 window.__wlBadge=function(){lastBadge=null;updateBadge();if(S.tab==='home')fillList();renderHeader();};
 var S={db:null,user:null,uid:null,canWrite:true,cycles:[],ready:false,cid:null,date:todayStr(),tab:'home',editId:null,delId:null,restore:null,dl:null,settings:null,imp:null,stale:false,cyclesDef:false,sync:{e:true,d:true},g:{ship:{},shipPending:{},mode:'house',metric:'temp',win:'all',cum:false,off:{},table:false,scope:'all',sel:[],color:{},cache:{},pending:{},selInit:false,mets:['drate','temp'],mark:'rot',preset:'base'},
   entries:new Map(),days:new Map(),filter:'all',unsubs:[],inKey:null,avgKey:null,status:'저장소 연결 중…',step:'start',dbg:{}};
-var VER='v59';
+var VER='v60';
 function dbgTxt(){var d=S.dbg,k,o=[VER];for(k in d)o.push(k+':'+d[k]);return o.join(' · ');}
 
 function cyc(){for(var i=0;i<S.cycles.length;i++){if(S.cycles[i].id===S.cid)return S.cycles[i];}return null;}
@@ -805,6 +805,16 @@ function docOf(c,hs){
 }
 
 /* ---------- 구독 ---------- */
+/* v60: 예전 약품 칸 오류로 생긴 동 번호 없는 기록(…_NaN)을 사장님 기기에서만 지운다. 이미 읽은 기록에서 찾으므로 읽기는 늘지 않는다 */
+var badGone={};
+function dropBadDays(m){
+  Array.from(m.keys()).forEach(function(id){
+    if(!/_\d{4}-\d{2}-\d{2}_NaN$/.test(id))return;
+    m.delete(id);
+    if(!isOwner()||badGone[id])return;
+    badGone[id]=1;S.db.doc('days/'+id).delete().catch(function(){delete badGone[id];});
+  });
+}
 function subscribeCycle(cid){
   S.unsubs.forEach(function(u){try{u();}catch(e){}});S.unsubs=[];
   S.entries=new Map();S.days=new Map();S.inKey=null;S.avgKey=null;S.settle=null;S.stKey=null;
@@ -816,6 +826,7 @@ function subscribeCycle(cid){
     if(cid!==S.cid)return;
     if(s2.empty&&s2.metadata&&s2.metadata.fromCache)return;
     var m=new Map();s2.docs.forEach(function(d){m.set(d.id,d.data());});
+    if(key==='d')dropBadDays(m);
     S[store]=m;S.sync[key]=true;render();
   };};
   var onE=apply('e','entries'),onD=apply('d','days');
@@ -919,6 +930,7 @@ function addEntry(h,t,q,inp,raw,ft,pen){
 }
 var chain={},pend={},stamp={},dayCur={};
 function saveDayField(h,f,val,dateArg,cidArg){
+  if(!(Number(h)>=1&&Number(h)<=5))return;   /* 동 번호 없는 기록(NaN)은 저장하지 않는다: 파이의 날씨 보내기가 멈춘다 */
   if(!S.db||!S.cid||!S.canWrite)return;
   if(!dateArg&&overAge()){toast(inShipDate(cyc())?'출하일('+dot(inShipDate(cyc()))+') 이후는 기록할 수 없습니다':'7주령(49일령)까지만 입력할 수 있습니다');return;}
   var date=dateArg||S.date,cid=cidArg||S.cid,key=cid+'_'+date+'_'+h;
@@ -4344,7 +4356,7 @@ function bind(){
       if(tv!==null&&!isFinite(tv)){toast('온도를 숫자로 입력하세요');return;}
       saveDayField(Number(t.dataset.h),t.dataset.f,tv);return;
     }
-    if(t.classList.contains('memo')){
+    if(t.classList.contains('memo')&&t.dataset.h){
       var mf=t.dataset.f==='med'?'med':'memo',k=mf+t.dataset.h;clearTimeout(timers[k]);saveDayField(Number(t.dataset.h),mf,t.value);
     }
   });
@@ -4358,7 +4370,7 @@ function bind(){
     if(t&&t.classList&&t.classList.contains('nha')){hsumRefresh();return;}
     if(t&&(t.id==='fqIn'||(t.classList&&t.classList.contains('frem')))){if(t.id!=='fqIn')t.dataset.ed='1';feedRecalc();return;}
     if(t&&t.classList&&t.classList.contains('fal')){feedSumRefresh();return;}
-    if(!t.classList||!t.classList.contains('memo'))return;
+    if(!t.classList||!t.classList.contains('memo')||!t.dataset.h)return;
     var mf=t.dataset.f==='med'?'med':'memo',k=mf+t.dataset.h,h=Number(t.dataset.h),val=t.value;clearTimeout(timers[k]);
     timers[k]=setTimeout(function(){saveDayField(h,mf,val);},1200);
   });
