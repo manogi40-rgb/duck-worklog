@@ -503,7 +503,10 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
 .ln{stroke-width:2.5}
 .rotd{fill:var(--bg)}
 .gtip{background:var(--surface2);box-shadow:0 8px 24px rgba(0,0,0,.5)}
-.datebtn{font-family:var(--font-display);font-size:17px}
+.datebtn{font-family:var(--font-display);font-size:18px;min-width:66px;min-height:50px;padding:5px 10px;align-items:center;justify-content:center;text-align:center;border:1.5px solid var(--accent);border-radius:12px;background:var(--bg);touch-action:manipulation}
+.datebtn:active{background:var(--accent);color:var(--bg)}
+.datebtn:active small{color:inherit}
+td.datecell{cursor:pointer;padding-left:4px;padding-right:8px}
 
 /* 접었다 펴는 칸(새 입식 등록) */
 .foldhead{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;background:none;border:0;padding:0;text-align:left;cursor:pointer;color:var(--ink)}
@@ -690,7 +693,7 @@ function ageOf(c,d){return dayNum(d)-dayNum(c.stockDate)+1;}
 window.__wlBadge=function(){lastBadge=null;updateBadge();if(S.tab==='home')fillList();renderHeader();};
 var S={db:null,user:null,uid:null,canWrite:true,cycles:[],ready:false,cid:null,date:todayStr(),tab:'home',editId:null,delId:null,restore:null,dl:null,settings:null,imp:null,stale:false,cyclesDef:false,sync:{e:true,d:true},g:{ship:{},shipPending:{},mode:'house',metric:'temp',win:'all',cum:false,off:{},table:false,scope:'all',sel:[],color:{},cache:{},pending:{},selInit:false,mets:['drate','temp'],mark:'rot',preset:'base'},
   entries:new Map(),days:new Map(),filter:'all',unsubs:[],inKey:null,avgKey:null,status:'저장소 연결 중…',step:'start',dbg:{}};
-var VER='v58';
+var VER='v59';
 function dbgTxt(){var d=S.dbg,k,o=[VER];for(k in d)o.push(k+':'+d[k]);return o.join(' · ');}
 
 function cyc(){for(var i=0;i<S.cycles.length;i++){if(S.cycles[i].id===S.cid)return S.cycles[i];}return null;}
@@ -1671,7 +1674,7 @@ function renderLog(){
     var hasT=T.tmax.length||T.tmin.length,hasH=T.hmax.length||T.hmin.length,avgS=allV?'<small>동 평균</small>':'';
     if(envT==null)envT=fmtT(mean(T.tmax))+' / '+fmtT(mean(T.tmin))+(hasT?avgS:'');
     if(envH==null)envH=fmtT(mean(T.hmax))+' / '+fmtT(mean(T.hmin))+(hasH?avgS:'');
-    var row='<tr><td><button type="button" class="datebtn" data-d="'+d+'">'+d.slice(5).replace('-','.')+'<small>'+a+'일령</small></button></td>'+
+    var row='<tr><td class="datecell" data-d="'+d+'"><button type="button" class="datebtn" data-d="'+d+'" aria-label="'+dot(d)+' 입력창으로 이동">'+d.slice(5).replace('-','.')+'<small>'+a+'일령</small></button></td>'+
       '<td>'+fmtN(cull)+'</td><td>'+fmtN(dead)+'</td><td>'+fmtN(feed)+'</td>'+
       (function(){var r=SB[d]||{};if(r.wat!=null){tw+=r.wat;hasW=true;}
         return '<td>'+(r.wat!=null?watTxt(r.wat)+'<small>'+(r.wpp!=null?wppTxt(r.wpp)+' mL/마리':'')+'</small>':'–')+'</td>'+
@@ -1681,7 +1684,7 @@ function renderLog(){
     if(meds.length)row+='<tr><td colspan="'+(allV?10:9)+'" class="memo-row">'+EM('💊')+'약품 · '+esc(meds.join('  /  '))+'</td></tr>';
     return row;
   }).join('');
-  $('pane-log').innerHTML='<div class="cardhead"><h2 style="margin:0;font-family:var(--font-display);font-weight:400;font-size:22px">'+IC('calendar')+'날짜별 기록</h2>'+segHTML()+'</div>'+
+  $('pane-log').innerHTML='<div class="cardhead"><h2 style="margin:0;font-family:var(--font-display);font-weight:400;font-size:22px">'+IC('calendar')+'날짜별 기록</h2>'+segHTML()+'</div>'+(dates.length?'<p class="hint">날짜를 누르면 그 날짜 입력창으로 갑니다.</p>':'')+
     (dates.length?'<div class="card"><div class="scroll"><table class="tbl"><thead><tr><th>'+IC('calendar')+'날짜</th><th>'+IC('cull')+'도태</th><th>'+IC('dead')+'폐사</th><th>'+IC('feed')+'사료 입고(kg)</th><th>'+EM('💧')+'급수(L)<br><small>마리당</small></th><th>'+EM('⏱️')+'급이시간</th><th>'+IC('temp')+'온도 최고/최저</th><th>'+IC('humi')+'습도 최고/최저</th>'+(allV?'<th>'+IC('weather')+'날씨</th>':'')+'<th>'+IC('tractor')+'작업</th></tr></thead><tbody>'+body+
     '</tbody><tfoot><tr><td>누계</td><td>'+fmtN(tc)+'</td><td>'+fmtN(td)+'</td><td>'+fmtN(tf)+'</td><td>'+(hasW?watTxt(tw):'')+'</td><td></td><td></td><td></td>'+(allV?'<td></td>':'')+'<td></td></tr></tfoot></table></div>'+
     (hasW?'':'<p class="hint">급수·급이시간은 스마트팜(라즈베리파이) 자료가 들어오면 자동으로 채워집니다.</p>')+'</div>'
