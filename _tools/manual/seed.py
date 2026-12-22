@@ -50,6 +50,7 @@ def make_cycle(stock, total, end_day, split_day, shipped=None, base_t=0.0):
         for k in range(1,6):
             if day==split_day+4*k and day<=end_day-1:
                 for h,q in ((1,2300),(2,3200),(3,3200),(4,3700),(5,1300)): ent(cid,d,h,'feed',q,'late')
+                for h,r in ((1,420+60*k),(2,300+40*k),(3,350+30*k),(4,380+50*k),(5,150+20*k)): store['days']['%s_%s_%d'%(cid,ds(d),h)]['rem']=r
     store['days']['%s_%s_1'%(cid,ds(stock+dt.timedelta(days=2)))]['memo']='물통 높이 조절'
     k='%s_%s_3'%(cid,ds(stock+dt.timedelta(days=split_day+4)))
     if k in store['days']: store['days'][k]['memo']='3동 설사 조금 보임, 관찰'
