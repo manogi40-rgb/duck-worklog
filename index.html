@@ -693,7 +693,7 @@ function ageOf(c,d){return dayNum(d)-dayNum(c.stockDate)+1;}
 window.__wlBadge=function(){lastBadge=null;updateBadge();if(S.tab==='home')fillList();renderHeader();};
 var S={db:null,user:null,uid:null,canWrite:true,cycles:[],ready:false,cid:null,date:todayStr(),tab:'home',editId:null,delId:null,restore:null,dl:null,settings:null,imp:null,stale:false,cyclesDef:false,sync:{e:true,d:true},g:{ship:{},shipPending:{},mode:'house',metric:'temp',win:'all',cum:false,off:{},table:false,scope:'all',sel:[],color:{},cache:{},pending:{},selInit:false,mets:['drate','temp'],mark:'rot',preset:'base'},
   entries:new Map(),days:new Map(),filter:'all',unsubs:[],inKey:null,avgKey:null,status:'저장소 연결 중…',step:'start',dbg:{}};
-var VER='v62';
+var VER='v63';
 function dbgTxt(){var d=S.dbg,k,o=[VER];for(k in d)o.push(k+':'+d[k]);return o.join(' · ');}
 
 function cyc(){for(var i=0;i<S.cycles.length;i++){if(S.cycles[i].id===S.cid)return S.cycles[i];}return null;}
@@ -1366,7 +1366,7 @@ function feedCardHTML(){
     '<button type="button" class="btn fremb" data-act="frem-open" aria-expanded="false" hidden>'+EM('📏')+'남은 사료만 적기</button>'+
     '<div id="fdet" hidden><div class="ftrow ftmain" role="radiogroup" aria-label="사료 종류">'+EM('🍽️')+'<b>종류</b>'+FT.map(function(f){
       return '<label class="ck"><input type="radio" name="fts" value="'+f.k+'">'+f.label+'</label>';}).join('')+'</div>'+
-    '<div class="scroll"><table class="tbl fdt"><thead><tr><th>동</th><th>배분</th><th>사육수</th><th>남은 사료(kg)</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+'<div id="fset" class="fset" aria-live="polite"></div><p class="hint">오늘 넣기 전에 사료통에 남아 있던 양입니다. <b>다 먹었으면 0</b>, 모르면 빈칸. 배분에서 뺀 동도 적어 두면 정산됩니다.</p><p class="hint" id="fpenNote" hidden></p>'+
+    '<div class="scroll"><table class="tbl fdt"><thead><tr><th>동</th><th>배분</th><th>사육수</th><th>남은 사료(kg)</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+'<div id="fset" class="fset" aria-live="polite"></div><p class="hint">오늘 넣기 전에 사료통에 남아 있던 양입니다. 오늘 저녁까지 먹은 것으로 정산합니다. <b>다 먹었으면 0</b>, 모르면 빈칸. 배분에서 뺀 동도 적어 두면 정산됩니다.</p><p class="hint" id="fpenNote" hidden></p>'+
     '<button type="button" class="btn primary" id="fremOk" data-act="frem-ok" hidden>'+EM('✅')+'남은 사료 저장</button>'+
     '<div class="hint" id="fsum"></div>'+
     '<div class="hint" id="fhow">사료가 많이 남아 이번에 건너뛰는 동만 \'배분\' 체크를 푸세요. 남은 동끼리 나눕니다. 입고를 마치면(날짜를 바꿔도) 다시 전 동 체크로 돌아갑니다. 배분 결과가 아래 각 동 사료 칸에 표시되고, 동마다 고쳐서 맞춘 뒤 그 동의 확인을 누르면 기록됩니다.</div></div>'+
@@ -1815,15 +1815,11 @@ function renderAvg(){
   var T={tmax:[],tmin:[],hmax:[],hmin:[]};
   var WT=workTally(HOUSES);
   var SRC=cycSrc(c.id),HM=headsMap(c,SRC.entries),SA=smartAvg(dayRows(c,SRC,HOUSES,HM));
-  /* 먹은 사료: 통계 '마리당 사료'와 같은 계산(폰에 있는 기록만 사용, 서버 읽기 없음) */
-  var FP=feedPrep(c,SRC,shipOf(c.id)),eatAll=0,eatOk=false,eatOf=function(h){var o=FP[h]||{},k=Object.keys(o),v=0;k.forEach(function(d){v+=o[d].kg;});return k.length?v:null;};
-  var eatTd=function(got,e,n){return '<td>'+(e==null||!(n>0)?'–':(e/n).toFixed(2))+'</td><td>'+(e==null?'–':fmtN(Math.max(0,Math.round(got-e))))+'</td>';};
   var hrows=HOUSES.map(function(h){
-    var eat=eatOf(h);if(eat!=null){eatAll+=eat;eatOk=true;}
     var init=headsOf(c,h),t=A.tot[h],now=init-t.cull-t.dead,sa=smartAvg(dayRows(c,SRC,[h],HM));
     initAll+=init;cull+=t.cull;dead+=t.dead;feed+=t.feed;
     var fpp=now>0?t.feed/now:null,fcr=(w>0&&now>0)?t.feed/(now*w):null;
-    return '<tr><td>'+h+'동</td><td>'+fmt(now)+'</td><td>'+fmtN(t.cull)+'</td><td>'+fmtN(t.dead)+'</td><td><b>'+fmtN(t.cull+t.dead)+'</b></td><td><b>'+pct2(t.cull+t.dead,docOf(c,[h]))+'</b></td><td>'+fmtN(t.feed)+'</td><td>'+(fpp==null?'–':fpp.toFixed(2))+'</td>'+eatTd(t.feed,eat,now)+'<td>'+(fcr==null?'–':fcr.toFixed(2))+'</td><td>'+watTxt(sa.wat)+'</td><td>'+wppTxt(sa.wpp)+'</td><td>'+fmtMin(sa.fdm)+'</td><td>'+((WT.by[h]||{rot:0}).rot)+'회</td><td>'+((WT.by[h]||{hk:0}).hk)+'회 · '+fmtN((WT.by[h]||{kg:0}).kg)+'kg</td></tr>';
+    return '<tr><td>'+h+'동</td><td>'+fmt(now)+'</td><td>'+fmtN(t.cull)+'</td><td>'+fmtN(t.dead)+'</td><td><b>'+fmtN(t.cull+t.dead)+'</b></td><td><b>'+pct2(t.cull+t.dead,docOf(c,[h]))+'</b></td><td>'+fmtN(t.feed)+'</td><td>'+(fpp==null?'–':fpp.toFixed(2))+'</td><td>'+(fcr==null?'–':fcr.toFixed(2))+'</td><td>'+watTxt(sa.wat)+'</td><td>'+wppTxt(sa.wpp)+'</td><td>'+fmtMin(sa.fdm)+'</td><td>'+((WT.by[h]||{rot:0}).rot)+'회</td><td>'+((WT.by[h]||{hk:0}).hk)+'회 · '+fmtN((WT.by[h]||{kg:0}).kg)+'kg</td></tr>';
   }).join('');
   var O={tmax:[],tmin:[],hmax:[],hmin:[]};
   S.days.forEach(function(dd){var tg=dd.h===0?O:T;ALLF.forEach(function(f){var v=thv(dd,f.f);if(isNum(v))tg[f.f].push(v);});});
@@ -1840,7 +1836,7 @@ function renderAvg(){
       kc(EM('⏱️'),'급이시간',SA.fdm==null?'–':fmtMin(SA.fdm),SA.fdm==null?'스마트팜 연결 후':'하루 평균 · 동 평균'))+
     row(2,kc(IC('tractor'),'로터리',WT.rot+'<small> 회</small>')+kc(IC('husk'),'왕겨',WT.hk+'<small> 회 · </small>'+fmtN(WT.kg)+'<small> kg</small>'))+
     row(FT.length+(A.ft.none?1:0),FT.map(function(f){return kc(IC('feed'),f.label,fmtN(A.ft[f.k]),'kg');}).join('')+(A.ft.none?kc(IC('feed'),'미지정',fmtN(A.ft.none),'kg'):''))+
-    row(3,kc(IC('feed'),'총합산',fmtN(feed),'kg')+kc(IC('cart'),'마리당',fpp==null?'–':fpp.toFixed(2),'kg')+kc(IC('stats'),'요구율',fcr==null?'–':fcr.toFixed(2),w>0?'':'중량 입력'));
+    row(3,kc(IC('feed'),'총합산',fmtN(feed),'kg')+kc(IC('cart'),'마리당',fpp==null?'–':fpp.toFixed(2),'kg · 받은 사료')+kc(IC('stats'),'요구율',fcr==null?'–':fcr.toFixed(2),w>0?'':'중량 입력'));
   setVal($('wIn'),c.expectedWeight);
   setVal($('hIn'),c.expectedHeads);
   var vs=$('vset');
@@ -1861,11 +1857,11 @@ function renderAvg(){
       }
     }
   }
-  $('houseTbl').innerHTML='<table class="tbl"><thead><tr><th>'+IC('barn')+'동</th><th>'+IC('duck')+'현재 수</th><th>'+IC('cull')+'도태</th><th>'+IC('dead')+'폐사</th><th>'+IC('cull')+'합산</th><th>'+IC('cull')+IC('dead')+'합산율</th><th>'+IC('feed')+'받은 사료<br><small>kg</small></th><th>'+IC('cart')+'받은 사료<br><small>마리당 kg</small></th><th>'+IC('cart')+'먹은 사료<br><small>마리당 kg</small></th><th>'+IC('feed')+'통에 남은 양<br><small>kg</small></th><th>'+IC('stats')+'요구율</th><th>'+EM('💧')+'급수<br><small>하루 평균 L</small></th><th>'+EM('💧')+'마리당<br><small>하루 mL</small></th><th>'+EM('⏱️')+'급이시간<br><small>하루 평균</small></th><th>'+IC('tractor')+'로터리</th><th>'+IC('husk')+'왕겨</th></tr></thead><tbody>'+hrows+
-    '</tbody><tfoot><tr><td>전체</td><td>'+fmt(now)+'</td><td>'+fmtN(cull)+'</td><td>'+fmtN(dead)+'</td><td><b>'+fmtN(cull+dead)+'</b></td><td><b>'+pct2(cull+dead,docOf(c,HOUSES))+'</b></td><td>'+fmtN(feed)+'</td><td>'+(fpp==null?'–':fpp.toFixed(2))+'</td>'+eatTd(feed,eatOk?eatAll:null,now)+'<td>'+(fcr==null?'–':fcr.toFixed(2))+'</td><td>'+watTxt(SA.wat)+'</td><td>'+wppTxt(SA.wpp)+'</td><td>'+fmtMin(SA.fdm)+'</td><td>'+WT.rot+'회</td><td>'+WT.hk+'회 · '+fmtN(WT.kg)+'kg</td></tr></tfoot></table>';
+  $('houseTbl').innerHTML='<table class="tbl"><thead><tr><th>'+IC('barn')+'동</th><th>'+IC('duck')+'현재 수</th><th>'+IC('cull')+'도태</th><th>'+IC('dead')+'폐사</th><th>'+IC('cull')+'합산</th><th>'+IC('cull')+IC('dead')+'합산율</th><th>'+IC('feed')+'받은 사료<br><small>kg</small></th><th>'+IC('cart')+'받은 사료<br><small>마리당 kg</small></th><th>'+IC('stats')+'요구율</th><th>'+EM('💧')+'급수<br><small>하루 평균 L</small></th><th>'+EM('💧')+'마리당<br><small>하루 mL</small></th><th>'+EM('⏱️')+'급이시간<br><small>하루 평균</small></th><th>'+IC('tractor')+'로터리</th><th>'+IC('husk')+'왕겨</th></tr></thead><tbody>'+hrows+
+    '</tbody><tfoot><tr><td>전체</td><td>'+fmt(now)+'</td><td>'+fmtN(cull)+'</td><td>'+fmtN(dead)+'</td><td><b>'+fmtN(cull+dead)+'</b></td><td><b>'+pct2(cull+dead,docOf(c,HOUSES))+'</b></td><td>'+fmtN(feed)+'</td><td>'+(fpp==null?'–':fpp.toFixed(2))+'</td><td>'+(fcr==null?'–':fcr.toFixed(2))+'</td><td>'+watTxt(SA.wat)+'</td><td>'+wppTxt(SA.wpp)+'</td><td>'+fmtMin(SA.fdm)+'</td><td>'+WT.rot+'회</td><td>'+WT.hk+'회 · '+fmtN(WT.kg)+'kg</td></tr></tfoot></table>';
   $('segW').innerHTML=segHTML();
   $('weekTbl').innerHTML=weekHTML(c,A);
-  var hn=$('houseTbl');if(hn&&!$('drNote'))hn.insertAdjacentHTML('afterend','<p class="hint" id="drNote">합산율 = 도태+폐사 누계 ÷ 서류 입식 마릿수(서비스 2% 제외)<br>먹은 사료 = 받은 사료 − 통에 남은 양. 통계의 마리당 사료 누적과 같은 값입니다. 남은 사료를 적은 날 뒤로는 예상치입니다.</p>');
+  var hn=$('houseTbl');if(hn&&!$('drNote'))hn.insertAdjacentHTML('afterend','<p class="hint" id="drNote">합산율 = 도태+폐사 누계 ÷ 서류 입식 마릿수(서비스 2% 제외)<br>마리당 = 그 동에 받은 사료 ÷ 현재 수(남은 사료 포함). 실제 먹은 양은 통계의 마리당 사료에서 봅니다.</p>');
 }
 function weekHTML(c,A){
   var hs=selHouses();
@@ -3142,7 +3138,7 @@ function cycTotals(c,src,hs){
 }
 /* ---------- 마리당 사료(일별) 계산 ----------
    동마다 따로 계산한 뒤 합친다(사료를 동마다 다른 날 넣거나, 어떤 동은 빼고 넣어도 맞게).
-   한 동의 한 구간 = 남은 사료를 적은 날(정산일) ~ 다음 정산일 전날
+   한 동의 한 구간 = 남은 사료를 적은 날(정산일)의 다음 날 ~ 다음 정산일
      그 구간에 먹은 양 = 그 사이 들어간 양 + 처음 남아 있던 양 − 다음 정산일에 남은 양
      남은 사료를 안 적은 입고일(빈칸 = 모름)은 정산하지 않고 다음 정산까지 합쳐서 계산한다. 다 먹었으면 0을 적는다.
      배분에서 뺀 동도 남은 사료만 적으면 정산된다(입고가 없어도 된다)
@@ -3154,11 +3150,11 @@ function feedW(a){
   for(var i=1;i<F.length;i++)if(a<=F[i][0])return F[i-1][1]+(F[i][1]-F[i-1][1])*(a-F[i-1][0])/(F[i][0]-F[i-1][0]);
   return F[F.length-1][1];
 }
-/* 구간 계산(공통): q = 날짜별 입고, rem = 그날 아침(입고 전) 남은 사료(적은 날만, 0도 적은 것), hf(n) = 그날 먹는 마릿수
-   정산점 = 남은 사료를 적은 날. 그 전날까지 먹은 누계 = 들어간 양 − 남은 양 으로 정확히 고정된다.
+/* 구간 계산(공통): q = 날짜별 입고, rem = 그날 입고 전 남은 사료(적은 날만, 0도 적은 것). 급이기로 그날 저녁까지 먹을 사료는 이미 나간 뒤에 잰 양이다. am = 분동 날 아침 남은 사료, hf(n) = 그날 먹는 마릿수
+   정산점 = 남은 사료를 적은 날. 그날 저녁까지 먹은 누계 = 그날 입고 전까지 들어간 양 − 남은 양 으로 정확히 고정된다(그날 받은 사료는 다음 날부터). am은 그 전날까지.
    정산점 사이는 (마릿수×일령별 섭취 비율) 누계를 가로축으로 부드러운 곡선(단조 3차)으로 이어, 정산 경계에서 하루치가 툭 뛰지 않게 한다.
    segs = 정산이 끝난 구간 목록, bad = 남은 양이 들어간 양과 맞지 않아 건너뛴 날 */
-function feedSeries(c,q,rem,hf,endShip,info){
+function feedSeries(c,q,rem,hf,endShip,info,am){
   var out={},segs=[],bad=[];if(info){info.segs=segs;info.bad=bad;}
   var fd=Object.keys(q).filter(function(d){return q[d]&&d>=c.stockDate&&(!endShip||d<=endShip);}).sort();
   while(fd.length&&!(q[fd[0]]>0))fd.shift();
@@ -3174,11 +3170,12 @@ function feedSeries(c,q,rem,hf,endShip,info){
     if(!(w>0))return;
     segs.push({a:l.t,b:t-1,used:u,k:u/w,w:w,g:nb>0?u/nb*1000:null});P.push({t:t,y:y});
   };
-  Object.keys(rem).sort().forEach(function(d){
-    var t=dayNum(d);if(t<=a0||t>end)return;
-    var y=into(t)-rem[d];
-    if(y<P[P.length-1].y-0.5){bad.push(d);return;}/* 들어간 양보다 많이 남았다고 적힌 날: 정산하지 않고 다음 정산과 합친다 */
-    node(t,Math.max(y,P[P.length-1].y));
+  var ks=Object.keys(rem).map(function(d){return {d:d,x:dayNum(d)+1,r:rem[d]};}).concat(Object.keys(am||{}).map(function(d){return {d:d,x:dayNum(d),r:am[d]};}));
+  ks.sort(function(a,b){return a.x-b.x;}).forEach(function(o){
+    var t=dayNum(o.d);if(t<=a0||t>end)return;
+    var y=into(t)-o.r;
+    if(y<P[P.length-1].y-0.5){bad.push(o.d);return;}/* 들어간 양보다 많이 남았다고 적힌 날: 정산하지 않고 다음 정산과 합친다 */
+    node(o.x,Math.max(y,P[P.length-1].y));
   });
   if(endShip)node(end+1,Math.max(into(end+1),P[P.length-1].y));
   /* 정산된 날들 */
@@ -3222,7 +3219,7 @@ function feedPrep(c,src,si){
   var loss={};src.entries.forEach(function(e){if(e&&(e.t==='dead'||e.t==='cull')&&e.d&&e.h>=1){var o=loss[e.h]=loss[e.h]||{};o[e.d]=(o[e.d]||0)+(Number(e.q)||0);}});
   var hc={},heads=function(h,n){var k=h+'_'+n;if(hc[k]!=null)return hc[k];var l=0,o=loss[h]||{};for(var d in o)if(dayNum(d)<n)l+=o[d];return (hc[k]=headsOf(c,h)-l);};
   var remOf=function(h,from){var r={};src.days.forEach(function(dd){if(dd&&dd.h===h&&dd.d&&(!from||dd.d>from)&&typeof dd.rem==='number'&&isFinite(dd.rem)&&dd.rem>=0)r[dd.d]=dd.rem;});return r;};
-  var I=R.info={};/* 동 → {segs,bad,pen} */
+  var KA=[];var I=R.info={};/* 동 → {segs,bad,pen} */
   var add=function(o,d,v){o[d]=(o[d]||0)+v;};
   var other={};/* 날짜|사료 → 그날 표시 없이 사료가 들어간 칸막이 동(2·3·4동) 묶음 */
   /* 입식일 전에 미리 받아 둔 사료는 입식일에 넣은 것으로 */
@@ -3254,9 +3251,29 @@ function feedPrep(c,src,si){
       if(M&&adj){add(oq,M,-adj);add(poolQ,M,adj);}/* 분동 정산으로 오간 양: 자기 쪽에서 빼고 묶음 쪽으로 */
     });
     var ph=function(n){var t=0;PENS[p].forEach(function(h){if(inPool(h,n))t+=heads(h,n);});return t;};
-    var pr=remOf(p);/* 분동 날 '사료통 정산'에 적은 남은 사료도 정산점으로 */
-    src.days.forEach(function(dd){if(dd&&dd.h===p&&dd.d&&dd.mvr&&isNum(dd.mvr.kg)&&pr[dd.d]==null)pr[dd.d]=dd.mvr.kg;});
-    var pool=feedSeries(c,poolQ,pr,ph,endShip,I[p]={});I[p].pen=PENS[p].filter(function(h){return h!==p&&!MVD[h];}).length>0;
+    var pr=remOf(p),am={};/* 분동 날 적은 남은 사료는 그날 아침 기준 */
+    mem.forEach(function(h){var M=MVD[h];if(M&&pr[M]!=null){am[M]=pr[M];delete pr[M];}});
+    src.days.forEach(function(dd){if(dd&&dd.h===p&&dd.d&&dd.mvr&&isNum(dd.mvr.kg)){am[dd.d]=dd.mvr.kg;delete pr[dd.d];}});
+    /* 분동 정산 때 '넣은 사료'를 직접 고쳐 적었으면 그 양을 묶음 몫으로 */
+    src.days.forEach(function(dd){if(!(dd&&dd.h===p&&dd.d&&dd.mvr&&isNum(dd.mvr.kg)&&isNum(dd.mvr.t)))return;
+      var tt=0;Object.keys(poolQ).forEach(function(d){if(d<dd.d)tt+=poolQ[d];});var df=dd.mvr.t-tt,ms=mem.filter(function(h){return MVD[h]&&MVD[h]>=dd.d;}),hs=0;
+      ms.forEach(function(h){hs+=heads(h,dayNum(dd.d));});if(Math.abs(df)<0.5||!(hs>0))return;
+      add(poolQ,c.stockDate,df);ms.forEach(function(h){add(own[h],MVD[h],-df*heads(h,dayNum(dd.d))/hs);});});
+    /* 분동 때 사료통에 남은 양을 안 적었으면 어림한다: 분동 뒤 첫 정산까지 사료통 동도 다른 동과 마리당 같은 양을 먹었다고 보고,
+       그동안 새로 받은 양으로 모자란 만큼이 분동 때 남아 있던 양이다. 분동 전에는 칸막이 안 동이 모두 마리당 같은 양을 먹는다 */
+    var kOwn=[],lastM='';mem.forEach(function(h){if(!MVD[h])return;if(MVD[h]>lastM)lastM=MVD[h];var x={};feedSeries(c,own[h],remOf(h,MVD[h]),function(n){return heads(h,n);},endShip,x);if(x.segs&&x.segs[0])kOwn.push(x.segs[0].k);});
+    KA=KA.concat(kOwn);
+    if(lastM&&am[lastM]==null&&mem.every(function(h){return MVD[h]||!(headsOf(c,h)>0);})){
+      var ks=(kOwn.length?kOwn:KA).slice().sort(function(a,b){return a-b;}),m2=ks.length,kr=m2?(ks[(m2-1)>>1]+ks[m2>>1])/2:null;
+      var bd=Object.keys(pr).filter(function(d){return d>lastM;}).sort()[0]||(endShip?addDays(endShip,1):null);
+      if(kr>0&&bd){
+        var got=0,tin=0,w1=0,y0=0,ap=Object.keys(am).map(function(d){return {d:d,r:am[d]};}).concat(Object.keys(pr).map(function(d){return {d:d,r:pr[d]};})).filter(function(o){return o.d<lastM;}).sort(function(a,b){return a.d<b.d?-1:1;}).pop();
+        Object.keys(poolQ).forEach(function(d){if(d<lastM)tin+=poolQ[d];else if(d<bd)got+=poolQ[d];if(ap&&d<ap.d)y0+=poolQ[d];});if(ap)y0-=ap.r;
+        for(var wn=dayNum(lastM),we=dayNum(bd)+(pr[bd]!=null?1:0);wn<we;wn++)w1+=feedW(wn-dayNum(c.stockDate)+1)*heads(p,wn);
+        am[lastM]=Math.max(0,Math.min(tin-Math.max(0,y0),kr*w1-got+(pr[bd]||0)));
+      }
+    }
+    var pool=feedSeries(c,poolQ,pr,ph,endShip,I[p]={},am);I[p].pen=PENS[p].filter(function(h){return h!==p&&!MVD[h];}).length>0;
     PENS[p].forEach(function(h){
       var o=R[h]={};
       Object.keys(pool).forEach(function(d){var n=dayNum(d),t=ph(n);if(inPool(h,n)&&t>0)o[d]={kg:pool[d].kg*heads(h,n)/t,est:pool[d].est};});
@@ -3265,28 +3282,15 @@ function feedPrep(c,src,si){
         Object.keys(me).forEach(function(d){if(d>=MVD[h])o[d]=me[d];});
       }
     });
-    /* 장부 맞춤: 분동 때 사료통 남은 양을 안 적었으면 칸막이 때 먹은 몫이 동 기록과 어긋난다.
-       분동 뒤 첫 정산일까지의 하루치를 같은 비율로 맞춰, 동마다 먹은 누계 = 그 동에 기록된 받은 양 − 남은 양 이 되게 한다 */
-    if(mem.every(function(h){return MVD[h]||!(headsOf(c,h)>0);})){
-      var lastM=0;mem.forEach(function(h){if(MVD[h])lastM=Math.max(lastM,dayNum(MVD[h]));});
-      PENS[p].forEach(function(h){
-        var x=I[h],g=x&&x.segs.filter(function(v){return h!==p||v.b+1>=lastM;})[0];if(!g)return;
-        var B=g.b+1,rv=(h===p?pr:remOf(h,MVD[h]))[isoDay(B)],led=0,act=0,o=R[h];
-        (feeds[h]||[]).forEach(function(e){if(dayNum(e.d)<B)led+=Number(e.q)||0;});led-=isNum(rv)?rv:0;
-        var ds=Object.keys(o).filter(function(d){return dayNum(d)<B;});ds.forEach(function(d){act+=o[d].kg;});
-        if(!(led>0&&act>0)||Math.abs(led-act)<0.5)return;
-        ds.forEach(function(d){o[d]={kg:o[d].kg*led/act,est:o[d].est};});
-      });
-    }
   });
   src._fp=R;src._fpK=key;src._fpE=src.entries;src._fpD=src.days;
   return R;
 }
 function feedHouseDays(c,src,h,si){return feedPrep(c,src,si)[h]||{};}
-/* 동별 최근 정산: at을 주면 그날 아침에 끝난 정산만. rel = 같은 일령 기준으로 다른 동들(가운데 값) 대비 비율 */
+/* 동별 최근 정산: at을 주면 그날 끝난 정산만. rel = 같은 일령 기준으로 다른 동들(가운데 값) 대비 비율 */
 function feedSettle(c,src,si,at){
   var I=feedPrep(c,src,si).info,o={},t=at?dayNum(at):0;
-  HOUSES.forEach(function(h){var x=I[h];if(!x)return;var g=at?x.segs.filter(function(v){return v.b===t-1;})[0]:x.segs[x.segs.length-1];
+  HOUSES.forEach(function(h){var x=I[h];if(!x)return;var g=at?x.segs.filter(function(v){return v.b===t;})[0]:x.segs[x.segs.length-1];
     if(g)o[h]=Object.assign({pen:!!x.pen},g);else if(at&&x.bad.indexOf(at)>=0)o[h]={bad:true};});
   var ks=Object.keys(o).filter(function(h){return !o[h].bad;});
   if(ks.length>=3)ks.forEach(function(h){var z=ks.filter(function(x){return x!==h;}).map(function(x){return o[x].k;}).sort(function(a,b){return a-b;}),m=z.length,md=m%2?z[(m-1)/2]:(z[m/2-1]+z[m/2])/2;if(md>0)o[h].rel=o[h].k/md-1;});
@@ -3508,7 +3512,7 @@ function chgHTML(k,v,base,tag){
 function metNote(k,g){
   switch(k){
     case 'fcr':return '요구율 = 출하 사료 ÷ 출하 중량(정산 탭에 출하일·중량을 넣은 입식만)';
-    case 'fpp':return '마리당 사료 = 누적(kg), 괄호는 그날 하루치(g). 남은 사료를 적은 날마다 그 전날까지 실제 먹은 양(들어간 양 − 남은 양)에 맞추고, 그 사이 날은 마릿수와 일령에 따라 늘어나게 나눔. 마지막 정산 뒤는 \'예상\'';
+    case 'fpp':return '실제 먹은 마리당 사료 = 누적(kg), 괄호는 그날 하루치(g). 분동 전은 칸막이 안 동이 마리당 똑같이 먹은 것으로 나누고, 분동 때 남은 사료는 1동·5동으로 넘김. 남은 사료를 적은 날마다 그날 저녁까지 실제 먹은 양(들어간 양 − 남은 양)에 맞추고, 그 사이 날은 마릿수와 일령에 따라 늘어나게 나눔. 마지막 정산 뒤는 \'예상\'';
     case 'drate':return '폐사율 = 폐사 ÷ 서류 입식 마릿수(서비스 2% 제외)'+(g.cum?' 누계':' 일별');
     case 'fdm':return '급이시간 = 급이기가 돈 시간(여러 동이면 동 평균)';
     case 'wpp':return '마리당 급수(mL) = 하루 급수량 ÷ 그날 아침 마릿수';
