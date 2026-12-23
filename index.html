@@ -25,7 +25,9 @@
   color-scheme:dark;
 }
 *{box-sizing:border-box}
+/* 한글이 낱말 중간에서 끊겨 '니다'만 다음 줄에 남지 않게: 띄어쓰기에서만 줄을 바꾼다. 한 낱말이 칸보다 길 때만 끊는다 */
 body{
+  word-break:keep-all; overflow-wrap:break-word;
   background:var(--bg); color:var(--ink); font:15px/1.5 var(--font-body);
   padding-block:0 92px;
   padding-left:max(16px,env(safe-area-inset-left,0px));
@@ -485,6 +487,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
 .tbl td{font-size:16px}
 .tbl.sum th:first-child,.tbl.sum td:first-child{background:#19252C}
 .tbl.stmt tr.sec td{background:var(--surface2);color:var(--accent)}
+.tbl.stmt th,.tbl.stmt td{padding-left:4px;padding-right:4px}.tbl.stmt td{font-size:clamp(13px,3.9vw,16px)}.tbl.stmt tr.net td{font-size:clamp(14px,4.2vw,18px)}
 .tbl.stmt tr.net td{background:rgba(217,179,108,.12);color:var(--accent)}
 .tbl.stmt tr.net td:nth-child(3){color:var(--accent)}
 .seg button{min-height:46px;padding:0 14px;border-radius:14px;background:var(--surface2);color:var(--muted);font-weight:600}
@@ -582,6 +585,17 @@ td.datecell{cursor:pointer;padding-left:4px;padding-right:8px}
 .evt td:first-child,.evt th:first-child{text-align:left;white-space:nowrap}
 .evt td b{font-family:var(--font-display);font-size:19px;font-weight:700}
 .evt th.now{color:var(--accent)}
+.evt td b{white-space:nowrap}
+.evt td:not(:first-child),.evt th:not(:first-child){white-space:nowrap}
+/* 작은 폰·큰 글자에서도 표와 단추가 칸 밖으로 나가지 않게 */
+.evc{overflow-x:auto}
+.evc .evt td b{font-size:clamp(14px,4.3vw,19px)}
+.falrow{flex-wrap:wrap}
+.falrow input{min-width:70px}
+.aicard .aibtns{grid-template-columns:repeat(3,minmax(0,1fr))}
+.aicard .aigo{padding-left:4px;padding-right:4px}
+.aicard .aigo b{font-size:clamp(14px,4.4vw,19px)}
+.kc b{font-size:clamp(15px,4.6vw,19px)}
 .evc details{margin-top:8px}
 .evc summary{cursor:pointer;color:var(--accent);font-weight:700;min-height:40px;display:flex;align-items:center}
 .evnone{color:var(--muted);font-size:14px}
@@ -693,7 +707,7 @@ function ageOf(c,d){return dayNum(d)-dayNum(c.stockDate)+1;}
 window.__wlBadge=function(){lastBadge=null;updateBadge();if(S.tab==='home')fillList();renderHeader();};
 var S={db:null,user:null,uid:null,canWrite:true,cycles:[],ready:false,cid:null,date:todayStr(),tab:'home',editId:null,delId:null,restore:null,dl:null,settings:null,imp:null,stale:false,cyclesDef:false,sync:{e:true,d:true},g:{ship:{},shipPending:{},mode:'house',metric:'temp',win:'all',cum:false,off:{},table:false,scope:'all',sel:[],color:{},cache:{},pending:{},selInit:false,mets:['drate','temp'],mark:'rot',preset:'base'},
   entries:new Map(),days:new Map(),filter:'all',unsubs:[],inKey:null,avgKey:null,status:'저장소 연결 중…',step:'start',dbg:{}};
-var VER='v63';
+var VER='v64';
 function dbgTxt(){var d=S.dbg,k,o=[VER];for(k in d)o.push(k+':'+d[k]);return o.join(' · ');}
 
 function cyc(){for(var i=0;i<S.cycles.length;i++){if(S.cycles[i].id===S.cid)return S.cycles[i];}return null;}
@@ -1342,7 +1356,7 @@ function medCardHTML(){
     '<div class="mdhs">'+HOUSES.map(function(h){return '<label class="ck"><input type="checkbox" class="mdh" value="'+h+'" aria-label="'+h+'동에 적용"><b style="color:var(--s'+h+')">'+h+'동</b></label>';}).join('')+
     '<button type="button" class="btn" data-act="md-all">전체</button></div>'+
     '<button type="button" class="btn primary mdok" data-act="md-add">'+EM('💊')+'입력</button>'+
-    '<div class="hint">적용할 동을 체크하고 입력을 누르면, 그 동 칸에 그날 약품으로 따로 표시됩니다. 잘못 넣었으면 동 칸의 ✕로 지웁니다.</div></div></section>';
+    '<div class="hint">먹인 동을 체크하고 \'입력\'을 누르면 그 동 칸에 표시됩니다. 잘못 넣었으면 동 칸의 ✕를 눌러 지우세요.</div></div></section>';
 }
 function medAdd(){
   var tx=($('mdIn').value||'').replace(/\s+/g,' ').trim(),hs=Array.prototype.filter.call(document.querySelectorAll('.mdh'),function(x){return x.checked;}).map(function(x){return Number(x.value);});
@@ -1366,10 +1380,10 @@ function feedCardHTML(){
     '<button type="button" class="btn fremb" data-act="frem-open" aria-expanded="false" hidden>'+EM('📏')+'남은 사료만 적기</button>'+
     '<div id="fdet" hidden><div class="ftrow ftmain" role="radiogroup" aria-label="사료 종류">'+EM('🍽️')+'<b>종류</b>'+FT.map(function(f){
       return '<label class="ck"><input type="radio" name="fts" value="'+f.k+'">'+f.label+'</label>';}).join('')+'</div>'+
-    '<div class="scroll"><table class="tbl fdt"><thead><tr><th>동</th><th>배분</th><th>사육수</th><th>남은 사료(kg)</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+'<div id="fset" class="fset" aria-live="polite"></div><p class="hint">오늘 넣기 전에 사료통에 남아 있던 양입니다. 오늘 저녁까지 먹은 것으로 정산합니다. <b>다 먹었으면 0</b>, 모르면 빈칸. 배분에서 뺀 동도 적어 두면 정산됩니다.</p><p class="hint" id="fpenNote" hidden></p>'+
+    '<div class="scroll"><table class="tbl fdt"><thead><tr><th>동</th><th>배분</th><th>사육수</th><th>남은 사료(kg)</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+'<div id="fset" class="fset" aria-live="polite"></div><p class="hint">오늘 사료를 넣기 전, 통에 남아 있던 양을 적으세요. <b>다 먹었으면 0</b>, 모르면 비워 두세요.\n적은 날 저녁까지 먹은 것으로 계산합니다.<span class="nopen"> 배분에서 뺀 동도 적어 두면 함께 정산됩니다.</span></p><p class="hint" id="fpenNote" hidden></p>'+
     '<button type="button" class="btn primary" id="fremOk" data-act="frem-ok" hidden>'+EM('✅')+'남은 사료 저장</button>'+
     '<div class="hint" id="fsum"></div>'+
-    '<div class="hint" id="fhow">사료가 많이 남아 이번에 건너뛰는 동만 \'배분\' 체크를 푸세요. 남은 동끼리 나눕니다. 입고를 마치면(날짜를 바꿔도) 다시 전 동 체크로 돌아갑니다. 배분 결과가 아래 각 동 사료 칸에 표시되고, 동마다 고쳐서 맞춘 뒤 그 동의 확인을 누르면 기록됩니다.</div></div>'+
+    '<div class="hint" id="fhow"><span class="nopen">· 이번에 사료를 안 넣을 동만 \'배분\' 체크를 푸세요. 다음 입고 때는 다시 전 동이 체크됩니다.\n</span>· 나눈 양이 아래 각 동 사료 칸에 나옵니다. 필요하면 고치세요.\n· 동마다 \'확인\'을 눌러야 기록됩니다.</div></div>'+
     '</section>';
 }
 /* 사료 배분에서 뺄 동: 기본은 전 동 배분. 이번 입고에서만 빼고, 입고를 마치거나 날짜·입식이 바뀌면 전 동 체크로 돌아간다(저장 안 함) */
@@ -1402,7 +1416,8 @@ function fpenRender(){
   var tb=document.querySelector('#fcard .fdt'),nt=$('fpenNote');
   /* 사료통으로 받을 때는 그 사료통 한 줄만(남은 사료 적기용) */
   if(tb){tb.classList.toggle('penm',!!cur);HOUSES.forEach(function(h){var r=tb.querySelector('[data-frow="'+h+'"]');if(r)r.hidden=!!cur&&h!==cur;});}
-  if(nt){nt.hidden=!cur;if(cur)nt.textContent=cur+'동 사료통에 받은 양을 칸막이 안 '+PENS[cur].filter(function(h){return inPen(h,S.date);}).join('·')+'동 사육수 비율로 나눕니다.';}
+  document.querySelectorAll('#fcard .nopen').forEach(function(e){e.hidden=!!cur;});
+  if(nt){nt.hidden=!cur;if(cur)nt.textContent=cur+'동 사료통에 받은 양을 칸막이 안의 '+PENS[cur].filter(function(h){return inPen(h,S.date);}).join('·')+'동 사육수 비율로 나눕니다.';}
 }
 function feedAlloc(){
   var qty=Number(($('fqIn').value||'').replace(/,/g,''));if(!isFinite(qty)||qty<0)qty=0;
@@ -1457,7 +1472,7 @@ function remPreview(){
   var o=feedSettle(c,{entries:src.entries,days:days},shipOf(c.id),S.date);
   el.innerHTML=vis.filter(function(h){return v[h]!=null&&o[h];}).map(function(h){
     var x=o[h],b='<div><b style="color:var(--s'+h+')">'+h+'동</b> ';
-    if(x.bad)return b+'<span class="err">남은 양이 들어간 양보다 많습니다. kg가 맞는지 확인하세요</span></div>';
+    if(x.bad)return b+'<span class="err">남은 사료가 넣은 사료보다 많습니다. 숫자를 다시 확인하세요</span></div>';
     return b+(x.b-x.a+1)+'일 동안 <b>'+fmtN(x.used)+'kg</b> · 하루 마리당 <b>'+(x.g!=null?Math.round(x.g):'–')+'g</b>'+(x.rel!=null&&Math.abs(x.rel)>=0.2?' <span class="err">다른 동보다 '+relTxt(x.rel)+' · 다시 확인</span>':'')+'</div>';
   }).join('');
 }
@@ -1635,11 +1650,11 @@ function mvrApply(p){
   var inp=document.querySelector('.mvrin[data-p="'+p+'"]'),tin=document.querySelector('.mvtin[data-p="'+p+'"]');if(!inp)return;
   var num=function(el){var r=el?(el.value||'').trim().replace(/,/g,''):'';return r===''?null:Number(r);};
   var R=num(inp),Tv=num(tin);if(R==null)R=0;
-  if(!isFinite(R)||R<0||(Tv!=null&&(!isFinite(Tv)||Tv<0))){toast('kg를 숫자로 입력하세요');return;}
+  if(!isFinite(R)||R<0||(Tv!=null&&(!isFinite(Tv)||Tv<0))){toast('kg은 숫자로 입력하세요');return;}
   var M=mvrCalc(p,S.date);if(!M.out.length)return;
   var T=Tv!=null?Tv:M.auto,prev=(dayDoc(S.cid,S.date,p)||{}).mvr||{},nw={kg:R||null,t:R>0&&Tv!=null?Tv:null};
-  if(R>0&&T<M.gp-0.5){toast('들어간 사료가 '+p+'동 기록('+fmtN(M.gp)+' kg)보다 적습니다');return;}
-  if(R>T+0.5){toast('남은 사료가 들어간 사료('+fmtN(T)+' kg)보다 많습니다');return;}
+  if(R>0&&T<M.gp-0.5){toast('넣은 사료가 '+p+'동 기록 '+fmtN(M.gp)+' kg보다 적습니다');return;}
+  if(R>T+0.5){toast('남은 사료가 넣은 사료 '+fmtN(T)+' kg보다 많습니다');return;}
   var E=T-R,oth=T-M.gp,tot=0;
   M.out.forEach(function(h){
     var n=(S.nowH&&S.nowH[h])||0,part=M.on>0?oth*n/M.on:0;
@@ -1662,8 +1677,8 @@ function renderMvBar(c,MVD){
   var rrows=[1,5].map(function(p){
     var out=PENS[p].filter(function(h){return h!==p&&MVD[h]===S.date;});if(!out.length)return '';
     var mr=(dayDoc(S.cid,S.date,p)||{}).mvr||null,kg=mr&&isNum(mr.kg)?mr.kg:null,M=mvrCalc(p,S.date),tv=mr&&isNum(mr.t)?mr.t:null;
-    return '<div class="mvr"><span>'+EM('🍽️')+'<b>'+p+'동 사료통 정산</b><small>'+PENS[p].join('·')+'동 칸막이 오리가 먹은 양만 마릿수대로 나눕니다 · 남은 양을 모르면 비워 두세요</small></span>'+
-      '<label class="mvl">분동 전까지 '+p+'동 사료통에 넣은 사료<small>기록으로 찾은 양 '+fmtN(M.auto)+' kg · 다르면 고쳐 넣으세요</small></label>'+
+    return '<div class="mvr"><span>'+EM('🍽️')+'<b>'+p+'동 사료통 정산</b><small>'+PENS[p].join('·')+'동 오리가 분동 전까지 먹은 양만 마릿수대로 나눕니다. 남은 양을 모르면 비워 두세요</small></span>'+
+      '<label class="mvl">분동 전까지 '+p+'동 사료통에 넣은 사료<small>기록에는 '+fmtN(M.auto)+' kg · 다르면 고치세요</small></label>'+
       '<input class="mvtin" type="text" inputmode="decimal" autocomplete="off" data-p="'+p+'" placeholder="'+M.auto+'" value="'+(tv!=null?tv:'')+'" aria-label="'+p+'동 사료통에 넣은 사료 kg">'+
       '<label class="mvl">분동 날 아침 남은 사료</label>'+
       '<input class="mvrin" type="text" inputmode="decimal" autocomplete="off" data-p="'+p+'" placeholder="kg" value="'+(kg!=null?kg:'')+'" aria-label="'+p+'동 사료통 남은 사료 kg">'+
@@ -1675,7 +1690,7 @@ function renderMvBar(c,MVD){
     '<div class="mvchips">'+HOUSES.map(function(h){var d=MVD[h],today=d===S.date;
       return '<button type="button" class="mvc'+(d?' done':'')+(today?' today':'')+'" data-act="mv-tog" data-h="'+h+'" style="--hc:var(--s'+h+')" aria-pressed="'+(!!d)+'"'+(d&&!today?' aria-disabled="true"':'')+'><b>'+h+'동</b>'+
         (d?'<i>'+dot(d).slice(3)+'</i><small>'+ageOf(c,d)+'일령</small>':'<i>대기</i><small>'+PEN[h]+'동 칸</small>')+'</button>';}).join('')+'</div>'+
-    rrows+(left.length?'':'<p class="hint">전 동 분동 완료 · 분동한 날짜가 지나면 이 칸은 사라집니다. 잘못 눌렀으면 다시 누르면 취소됩니다.</p>');
+    rrows+(left.length?'':'<p class="hint">전 동 분동을 마쳤습니다. 이 칸은 다음 날부터 보이지 않습니다. 잘못 눌렀으면 그 동을 한 번 더 눌러 취소하세요.</p>');
 }
 
 /* 기록 탭 */
@@ -1803,9 +1818,9 @@ function buildAvg(){
     '<label class="wfield"><div>예상 중량<span>마리당 kg</span></div><input id="wIn" type="text" inputmode="decimal" autocomplete="off" placeholder="예: 3.2"></label>'+
     '<label class="wfield" style="margin-top:8px"><div>예상 출하 마릿수<span>마리</span></div><input id="hIn" type="text" inputmode="numeric" autocomplete="off" placeholder="현재 마릿수"></label>'+
     '<div class="vset" id="vset" hidden></div>'+
-    '<p class="hint">사료요구율 = 사료 입고 누계 ÷ (현재 사육 마릿수 × 예상 중량)</p></section>'+
+    '<p class="hint">요구율 = 받은 사료 ÷ (현재 마릿수 × 예상 중량)</p></section>'+
     '<section class="card"><h2>'+IC('barn')+'동별 현황</h2><div class="scroll" id="houseTbl"></div></section>'+
-    '<section class="card"><div class="cardhead"><h2>'+IC('calendar')+'주간 평균</h2><div id="segW"></div></div><div class="scroll" id="weekTbl"></div></section>';
+    '<section class="card"><div class="cardhead"><h2>'+IC('calendar')+'주간 평균</h2><div id="segW"></div></div><div class="scroll" id="weekTbl"></div><p class="hint">합산율 = 그 주 도태+폐사 ÷ 서류 입식 마릿수(서비스 2% 제외)<br>누계 = 첫 주부터 그 주까지 더한 비율</p></section>';
   S.avgKey=S.cid;
 }
 function renderAvg(){
@@ -1836,7 +1851,7 @@ function renderAvg(){
       kc(EM('⏱️'),'급이시간',SA.fdm==null?'–':fmtMin(SA.fdm),SA.fdm==null?'스마트팜 연결 후':'하루 평균 · 동 평균'))+
     row(2,kc(IC('tractor'),'로터리',WT.rot+'<small> 회</small>')+kc(IC('husk'),'왕겨',WT.hk+'<small> 회 · </small>'+fmtN(WT.kg)+'<small> kg</small>'))+
     row(FT.length+(A.ft.none?1:0),FT.map(function(f){return kc(IC('feed'),f.label,fmtN(A.ft[f.k]),'kg');}).join('')+(A.ft.none?kc(IC('feed'),'미지정',fmtN(A.ft.none),'kg'):''))+
-    row(3,kc(IC('feed'),'총합산',fmtN(feed),'kg')+kc(IC('cart'),'마리당',fpp==null?'–':fpp.toFixed(2),'kg · 받은 사료')+kc(IC('stats'),'요구율',fcr==null?'–':fcr.toFixed(2),w>0?'':'중량 입력'));
+    row(3,kc(IC('feed'),'총합산',fmtN(feed),'kg')+kc(IC('cart'),'마리당',fpp==null?'–':fpp.toFixed(2),'kg · 받은 사료')+kc(IC('stats'),'요구율',fcr==null?'–':fcr.toFixed(2),w>0?'받은 사료 기준':'예상 중량 필요'));
   setVal($('wIn'),c.expectedWeight);
   setVal($('hIn'),c.expectedHeads);
   var vs=$('vset');
@@ -1844,7 +1859,7 @@ function renderAvg(){
     if(!isOwner()){vs.hidden=true;}
     else{
       var eh=isNum(Number(c.expectedHeads))&&Number(c.expectedHeads)>0?Number(c.expectedHeads):now;
-      if(!(w>0)||!(eh>0)){vs.hidden=false;vs.innerHTML='<div class="hint">'+EM('💰')+'예상 중량을 입력하면 가상 정산금이 계산됩니다</div>';}
+      if(!(w>0)||!(eh>0)){vs.hidden=false;vs.innerHTML='<div class="hint">'+EM('💰')+'예상 중량을 넣으면 요구율과 가상 정산금이 나옵니다</div>';}
       else{
         var sh0=(S.settle&&S.settle.ship)||{};
         var dt=/^\d{4}-\d{2}-\d{2}$/.test(sh0.date||'')?sh0.date:addDays(c.stockDate,41);
@@ -1852,8 +1867,8 @@ function renderAvg(){
         var noTerm=!(Number(vr.live)>0);
         vs.hidden=false;
         vs.innerHTML='<div class="wfield"><div>'+IC('money')+'가상 정산금</div><b class="big" style="white-space:nowrap">'+(noTerm?'–':(vr.net<0?'−':'')+won(Math.abs(vr.net)))+'</b></div>'+
-          (noTerm?'<div class="hint">정산 탭의 계약 조건(생체 단가 등)을 입력하면 계산됩니다.</div>':
-          '<div class="krow" style="--n:2;margin:8px 0 0">'+kc(IC('money'),'마리당 단가',(vr.netNoEtc<0?'−':'')+won(Math.abs(vr.netNoEtc/eh)),'기타 비용 제외')+kc(IC('stats'),'사료요구율',(vr.feed/(eh*w)).toFixed(3))+'</div>');
+          (noTerm?'<div class="hint">정산 탭에 생체 단가 같은 계약 조건을 넣으면 나옵니다.</div>':
+          '<div class="krow" style="--n:2;margin:8px 0 0">'+kc(IC('money'),'마리당 단가',(vr.netNoEtc<0?'−':'')+won(Math.abs(vr.netNoEtc/eh)),'기타 비용 제외')+kc(IC('stats'),'출하 때 요구율',(vr.feed/(eh*w)).toFixed(2),'예상 출하 마릿수 기준')+'</div>');
       }
     }
   }
@@ -1861,7 +1876,7 @@ function renderAvg(){
     '</tbody><tfoot><tr><td>전체</td><td>'+fmt(now)+'</td><td>'+fmtN(cull)+'</td><td>'+fmtN(dead)+'</td><td><b>'+fmtN(cull+dead)+'</b></td><td><b>'+pct2(cull+dead,docOf(c,HOUSES))+'</b></td><td>'+fmtN(feed)+'</td><td>'+(fpp==null?'–':fpp.toFixed(2))+'</td><td>'+(fcr==null?'–':fcr.toFixed(2))+'</td><td>'+watTxt(SA.wat)+'</td><td>'+wppTxt(SA.wpp)+'</td><td>'+fmtMin(SA.fdm)+'</td><td>'+WT.rot+'회</td><td>'+WT.hk+'회 · '+fmtN(WT.kg)+'kg</td></tr></tfoot></table>';
   $('segW').innerHTML=segHTML();
   $('weekTbl').innerHTML=weekHTML(c,A);
-  var hn=$('houseTbl');if(hn&&!$('drNote'))hn.insertAdjacentHTML('afterend','<p class="hint" id="drNote">합산율 = 도태+폐사 누계 ÷ 서류 입식 마릿수(서비스 2% 제외)<br>마리당 = 그 동에 받은 사료 ÷ 현재 수(남은 사료 포함). 실제 먹은 양은 통계의 마리당 사료에서 봅니다.</p>');
+  var hn=$('houseTbl');if(hn&&!$('drNote'))hn.insertAdjacentHTML('afterend','<p class="hint" id="drNote">합산율 = 도태+폐사 ÷ 서류 입식 마릿수(서비스 2% 제외)<br>마리당 = 받은 사료(통에 남은 것 포함) ÷ 현재 수<br>실제 먹은 양은 통계 탭의 \'마리당 사료\'에 나옵니다.</p>');
 }
 function weekHTML(c,A){
   var hs=selHouses();
@@ -1883,11 +1898,10 @@ function weekHTML(c,A){
     deadCum+=dead;lossCum+=cull+dead;
     var wds=[];for(var an=lo;an<=hi;an++)wds.push(addDays(c.stockDate,an-1));
     var wa=smartAvg(WB,wds);if(wa.n)has=true;
-    rows.push('<tr><td>'+wk+'주차<br><small class="hint">'+lo+'~'+hi+'일령</small></td>'+
+    rows.push('<tr><td>'+wk+'주차<br><small class="hint" style="white-space:nowrap">'+lo+'~'+hi+'일령</small></td>'+
       (has?'<td>'+fmtN(cull)+'</td><td>'+fmtN(dead)+'</td><td><b>'+fmtN(cull+dead)+'</b></td><td><b>'+pct2(cull+dead,doc)+'</b><br><small class="hint">누계 '+pct2(lossCum,doc)+'</small></td><td>'+fmtN(feed)+'</td><td>'+watTxt(wa.wat)+'<small class="hint">'+(wa.wpp!=null?wppTxt(wa.wpp)+' mL/마리':'')+'</small></td><td>'+fmtMin(wa.fdm)+'</td><td>'+fmtT(mean(T.tmax))+' · '+fmtT(mean(T.tmin))+'</td><td>'+fmtT(mean(T.hmax))+' · '+fmtT(mean(T.hmin))+'</td>':'<td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td>')+'</tr>');
   }
-  return '<table class="tbl"><thead><tr><th>'+IC('calendar')+'주차</th><th>'+IC('cull')+'도태</th><th>'+IC('dead')+'폐사</th><th>'+IC('cull')+'합산</th><th>'+IC('cull')+IC('dead')+'합산율</th><th>'+IC('feed')+'사료 입고(kg)</th><th>'+EM('💧')+'급수 하루 평균(L)<br><small>마리당</small></th><th>'+EM('⏱️')+'급이시간<br><small>하루 평균</small></th><th>'+IC('temp')+'온도 평균 최고·최저</th><th>'+IC('humi')+'습도 평균 최고·최저</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>'+
-    '<p class="hint">합산율 = 그 주 도태+폐사 ÷ 서류 입식 마릿수(서비스 2% 제외) · 누계 = 그 주까지 합계 ÷ 서류 입식 마릿수</p>';
+  return '<table class="tbl"><thead><tr><th>'+IC('calendar')+'주차</th><th>'+IC('cull')+'도태</th><th>'+IC('dead')+'폐사</th><th>'+IC('cull')+'합산</th><th>'+IC('cull')+IC('dead')+'합산율</th><th>'+IC('feed')+'사료 입고(kg)</th><th>'+EM('💧')+'급수 하루 평균(L)<br><small>마리당</small></th><th>'+EM('⏱️')+'급이시간<br><small>하루 평균</small></th><th>'+IC('temp')+'온도 평균 최고·최저</th><th>'+IC('humi')+'습도 평균 최고·최저</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
 }
 function pct2(n,d){return d>0?(n/d*100).toFixed(2)+'%':'–';}
 
@@ -1992,7 +2006,7 @@ function renderUsage(){
   box.innerHTML='<h2>'+IC('stats')+'오늘 읽기 사용량 <span class="hint">(추정)</span></h2>'+
     '<div style="height:10px;border-radius:6px;background:var(--line);overflow:hidden"><div style="height:100%;width:'+Math.min(100,pct).toFixed(1)+'%;background:'+(hot?'var(--bad)':'var(--accent)')+'"></div></div>'+
     '<div><b>약 '+fmt(Math.round(tot))+'</b> / '+fmt(QUOTA)+' 건 ('+pct.toFixed(1)+'%)</div>'+
-    '<p class="hint" style="margin:0">사장님 '+fmt(ow)+' · 직원 '+fmt(st)+' · 아직 올리지 않은 이 기기분 '+fmt(pend)+'</p>';
+    '<p class="hint" style="margin:0">사장님 '+fmt(ow)+' · 직원 '+fmt(st)+' · 이 기기 추가 '+fmt(pend)+'</p>';
 }
 function renderHome(){
   var pane=$('pane-home');
@@ -2001,13 +2015,13 @@ function renderHome(){
       '<section class="card" id="homeForm"><button type="button" class="foldhead" data-act="form-toggle" aria-expanded="false"><h2 id="formTitle">'+IC('duck')+'새 입식 등록</h2><span class="caret" aria-hidden="true">▾</span></button><div id="formBody" class="foldbody" hidden>'+
       '<div class="nrow2"><label class="nfield">입식일<span class="dpick" style="height:48px;font-size:17px;flex:none;width:100%"><span id="nDateTxt">–</span><input type="date" id="nDate"></span></label>'+
       '<label class="nfield">총 마릿수<input type="text" id="nTotal" inputmode="numeric" autocomplete="off" placeholder="모르면 비워 두기"></label></div>'+
-      '<div id="nAllocBox" hidden><label class="nfield" style="margin-top:8px">추가 물량 <span class="hint">· 서류 외에 더 들어온 수(2%는 여기에도 붙음), 없으면 비워 두기</span><input type="text" id="nExtra" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="추가 물량"></label><div class="memo-label" style="margin:10px 0 4px">동별 배정 <span class="hint">· 서비스 제외, 평수대로 나눈 값, 고쳐서 확정</span></div><div class="halloc">'+[1,2,3,4,5].map(function(h){return '<label>'+h+'동<input type="text" class="nha" inputmode="numeric" autocomplete="off" data-h="'+h+'" aria-label="'+h+'동 입식 마릿수"><small class="hpp" data-pp="'+h+'"></small></label>';}).join('')+'</div><div class="hsum hint" id="nPrev" aria-live="polite"></div></div>'+'<label class="nfield">비고(메모)<textarea class="nnote" id="nNote" maxlength="500" placeholder="예: 입식 업체, 사료 회사, 특이사항"></textarea></label>'+
+      '<div id="nAllocBox" hidden><label class="nfield" style="margin-top:8px">추가 물량 <span class="hint">· 서류보다 더 들어온 수(서비스 2%도 붙음). 없으면 비워 두세요</span><input type="text" id="nExtra" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="추가 물량"></label><div class="memo-label" style="margin:10px 0 4px">동별 배정 <span class="hint">· 서비스 2% 빼고 평수대로 나눈 수. 고칠 수 있음</span></div><div class="halloc">'+[1,2,3,4,5].map(function(h){return '<label>'+h+'동<input type="text" class="nha" inputmode="numeric" autocomplete="off" data-h="'+h+'" aria-label="'+h+'동 입식 마릿수"><small class="hpp" data-pp="'+h+'"></small></label>';}).join('')+'</div><div class="hsum hint" id="nPrev" aria-live="polite"></div></div>'+'<label class="nfield">비고(메모)<textarea class="nnote" id="nNote" maxlength="500" placeholder="예: 입식 업체, 사료 회사, 특이사항"></textarea></label>'+
       '<div id="nTermsBox"'+(isOwner()?'':' hidden')+'>'+
       '<div class="memo-label" style="margin:10px 0 0">정산 단가 <span class="hint">(선택 · 정산 탭에 자동 적용, 나중에 고칠 수 있음)</span></div>'+
       nrow('생체 단가','nLive','원/kg')+nrow('병아리 단가','nChick','원/마리')+nrow('전기·크럼블 사료 단가','nFeed','원/kg')+nrow('후기 사료 단가','nFeedLate','원/kg')+nrow('친환경 보조금','nEco','원/마리')+nrow('그 밖의 보조금(직접)','nOther','원/마리')+
       '<div class="memo-label" style="margin:10px 0 0">월별 보조금 단가 (1~12월) <span class="hint">· 연료·깔짚, 원/마리 · 한 번만 입력하면 계속 유지</span></div>'+subHTML('n')+'</div>'+
       
-      '<p class="hint" id="nHint">총 마릿수를 넣으면 축사 크기대로 나눠 동별 칸에 채웁니다(서비스 제외). 고쳐서 등록하면 각 동에 서비스 2%를 더해 사육 마릿수로 적용합니다. 입식 전이면 날짜만 넣어 예정으로 등록하세요.</p>'+
+      '<p class="hint" id="nHint">총 마릿수를 넣으면 평수대로 나눠 동별 칸에 채웁니다. 고쳐도 됩니다. 등록하면 서비스 2%가 더해집니다.\n입식 전이면 날짜만 넣고 등록하세요.</p>'+
       '<p class="err" id="nErr" hidden></p>'+
       '<div class="cyc-btns"><button type="button" class="btn primary" id="nSave" data-act="save">'+EM('➕')+'입식 등록</button>'+
       '<button type="button" class="btn" id="nCancel" data-act="cancel-edit" hidden>'+EM('✖️')+'취소</button></div></div></section>'+
@@ -2041,7 +2055,7 @@ function fillList(){
     var id=esc(c.id);
     return '<div class="cyc-card" aria-current="'+(c.id===S.cid)+'">'+
       '<div class="cyc-main"><b>'+dot(c.stockDate)+' 입식<span class="cyc-age">'+pill+'</span>'+'</b>'+
-      '<span>'+(isPlanned(c)?'마릿수 미입력 · 입식일에 “수정”으로 입력':'총 '+fmt(c.total)+'수 · 서비스 포함 '+fmt(sum)+'수')+(agetxt?' · '+agetxt:'')+'</span>'+(c.note?'<span style="white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);font-size:14px;margin-top:2px">'+esc(c.note)+'</span>':'')+'</div>'+
+      '<span>'+(isPlanned(c)?'마릿수 미입력 · 입식일에 \'수정\'을 눌러 입력':'총 '+fmt(c.total)+'수 · 서비스 포함 '+fmt(sum)+'수')+(agetxt?' · '+agetxt:'')+'</span>'+(c.note?'<span style="white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);font-size:14px;margin-top:2px">'+esc(c.note)+'</span>':'')+'</div>'+
       '<div class="cyc-btns"><button type="button" class="btn primary" data-act="open" data-cid="'+id+'">'+EM('📂')+'열기</button>'+
       '<button type="button" class="btn" data-act="edit" data-cid="'+id+'"'+(ro?' disabled':'')+'>'+EM('✏️')+'수정</button>'+
       '<button type="button" class="btn" data-act="backup" data-cid="'+id+'">'+EM('💾')+'백업</button>'+
@@ -2100,15 +2114,15 @@ function hsumRefresh(){
   /* 서비스 2% 더해 실제 들어갈 마릿수 ÷ 평수 = 평당 마릿수 */
   var hv=withService(HOUSES.map(function(h){return Number(r.heads[h])||0;}));
   HOUSES.forEach(function(h,i){var x=document.querySelector('#nAllocBox [data-pp="'+h+'"]');if(x)x.textContent=AREAS[i]>0?(hv[i]/AREAS[i]).toFixed(1)+'/평':'';});
-  el.innerHTML='<span style="font-size:12px">아래 칸 숫자 밑은 서비스 2% 더해 넣었을 때 평당 마릿수</span><br>배정 합계 <b>'+fmt(r.sum)+'</b> / '+(ex>0?'총 '+fmt(t)+' + 추가 '+fmt(ex)+' = ':'총 ')+'<b>'+fmt(tg)+'</b>'+(d===0?' '+EM('✅'):' <b style="color:var(--bad,#c0392b)">· 차이 '+(d>0?'+':'')+fmt(d)+'</b>')+
-    '<br>등록하면 서비스 2% 더해 <b>'+fmt(Math.round(r.sum*(1+SERVICE)))+'</b>수로 사육 마릿수 적용'+(ex>0?' · 성적은 서류 '+fmt(t)+'수 기준':'');
+  el.innerHTML='<span style="font-size:12px">칸 밑의 작은 숫자 = 서비스 2%를 더한 평당 마릿수</span><br>배정 합계 <b>'+fmt(r.sum)+'</b> / '+(ex>0?'총 '+fmt(t)+' + 추가 '+fmt(ex)+' = ':'총 ')+'<b>'+fmt(tg)+'</b>'+(d===0?' '+EM('✅'):' <b style="color:var(--bad,#c0392b)">· 차이 '+(d>0?'+':'')+fmt(d)+'</b>')+
+    '<br>등록하면 서비스 2%를 더해 사육 마릿수 <b>'+fmt(Math.round(r.sum*(1+SERVICE)))+'</b>수가 됩니다'+(ex>0?' · 성적은 서류 '+fmt(t)+'수 기준':'');
 }
 function cancelEdit(){
   S.editId=null;
   if(!$('homeForm'))return;
   $('formTitle').innerHTML=IC('duck')+'새 입식 등록';
   $('nSave').innerHTML=EM('➕')+'입식 등록';$('nCancel').hidden=true;
-  $('nHint').textContent='총 마릿수를 넣으면 축사 크기대로 나눠 동별 칸에 채웁니다(서비스 제외). 고쳐서 등록하면 각 동에 서비스 2%를 더해 사육 마릿수로 적용합니다. 입식 전이면 날짜만 넣어 예정으로 등록하세요.';
+  $('nHint').textContent='총 마릿수를 넣으면 평수대로 나눠 동별 칸에 채웁니다. 고쳐도 됩니다. 등록하면 서비스 2%가 더해집니다.\n입식 전이면 날짜만 넣고 등록하세요.';
   S.termsReady=false;
   $('nDate').value=todayStr();nDateTxt();$('nTotal').value='';$('nNote').value='';$('nErr').hidden=true;S.nAllocT=null;if($('nExtra'))$('nExtra').value='';updatePrev();clearTerms();S.prefilled=false;if(S.db&&S.ready){S.prefilled=true;prefillTerms();}
 }
@@ -2117,7 +2131,7 @@ function startEdit(cid){
   S.editId=cid;openForm(true);
   $('formTitle').innerHTML=IC('duck')+'입식 수정 · '+dot(c.stockDate);
   $('nSave').innerHTML=EM('💾')+'수정 저장';$('nCancel').hidden=false;
-  $('nHint').textContent='총 마릿수를 바꾸면 동별 칸이 평수대로 다시 채워집니다. 동별 칸을 고친 값이 최종 배정되며, 이미 입력한 도태·폐사·사료 기록은 그대로 유지됩니다.';
+  $('nHint').textContent='총 마릿수를 바꾸면 동별 칸이 평수대로 다시 채워집니다. 마지막에 동별 칸에 적힌 수로 저장됩니다. 이미 넣은 도태·폐사·사료 기록은 그대로 있습니다.';
   $('nDate').value=c.stockDate;nDateTxt();$('nTotal').value=Number(c.total)>0?String(c.total):'';$('nNote').value=c.note||'';$('nErr').hidden=true;
   S.nAllocT=Number(c.total)>0?Number(c.total)+'|'+(Number(c.extra)||0):null;fillHeads(docHeadsOf(c));if($('nExtra'))$('nExtra').value=Number(c.extra)>0?String(c.extra):'';updatePrev(false);
   S.termsReady=false;clearTerms();renderNMonths();
@@ -2870,14 +2884,14 @@ function settleFormHTML(c){
     '<div class="memo-label" style="margin:10px 0 0">기타 보조금 (조건에 따라 자동 적용)</div>'+asubHTML()+
     '<div class="memo-label" style="margin:10px 0 0">고정 지출</div>'+
     '<label class="sd-row" style="flex-wrap:wrap"><span>자조금<span class="s">출하 마리당 10원 · 지출에 고정 포함</span></span><select class="sfld" data-sk="fc:jajo" aria-label="자조금 적용 방식"><option value="on">적용</option><option value="off">미적용</option></select></label>'+
-    '<div class="memo-label" style="margin:10px 0 0">이 입식에 반영되는 달 <span class="hint">· 월별 단가는 입식 탭의 \'새 입식 등록\' 맨 아래(기타 보조금 밑)에서 입력</span></div>'+
-    '<div class="memo-label" style="margin:6px 0 0">연료·깔짚 보조금 (월별 단가 원/마리 · 사육일수로 가중평균)</div>'+
+    '<div class="memo-label" style="margin:10px 0 0">이 입식에 반영되는 달</div>'+
+    '<div class="memo-label" style="margin:6px 0 0">연료·깔짚 보조금 (원/마리 · 달마다 키운 날수만큼 계산)</div>'+
     '<div class="scroll"><table class="tbl mon"><thead><tr><th>월</th><th>기간 중 일수</th><th>연료 단가</th><th>깔짚 단가</th><th>반영 단가(연료+깔짚)</th></tr></thead><tbody>'+mrows+'</tbody></table></div>'+
-    '<p class="hint">월별 단가는 입식 탭의 \'새 입식 등록\' 맨 아래 \'월별 보조금 단가\'에서 입력합니다. 적용 단가 = Σ (월 단가 × 사육기간 중 그 달에 든 일수) ÷ 사육기간 전체 일수. 사육기간은 입식일부터 출하일까지, 두 날짜 모두 포함합니다. 보조금 = 적용 단가 × 출하 마릿수.</p>'+
+    '<p class="hint">월별 단가는 입식 탭의 \'새 입식 등록\' 맨 아래 \'월별 보조금 단가\'에서 넣습니다.\n적용 단가 = (월 단가 × 그 달에 키운 날수)를 모두 더해 ÷ 전체 사육 날수. 입식일과 출하일도 하루로 셉니다.\n보조금 = 적용 단가 × 출하 마릿수</p>'+
     '<div class="memo-label" style="margin:6px 0 0">기타 비용</div>'+er+
     '<div class="cyc-btns"><button type="button" class="btn" data-act="se-add">'+EM('➕')+'기타 비용 추가</button></div></section>'+
     '<section class="card"><h2>'+EM('📎')+'정산 서류</h2>'+
-    '<p class="hint">병성검사서·정산서 같은 서류를 사진이나 PDF로 올려 두세요. 사진은 자동으로 줄여 저장하고, 목록만 먼저 보이고 파일은 눌렀을 때만 불러와 읽기를 아낍니다. (입식마다 최대 '+FMAX+'개, PDF는 약 650KB까지 · 큰 PDF는 사진으로 찍어 올리세요)</p>'+
+    '<p class="hint">병성검사서·정산서 같은 서류를 사진이나 PDF로 올려 두세요. 사진은 자동으로 줄여서 저장합니다.\n입식마다 '+FMAX+'개까지, PDF는 약 650KB까지 됩니다. 더 큰 PDF는 사진으로 찍어 올리세요.</p>'+
     '<div id="sdFiles"></div><p class="hint" id="sfMsg"></p>'+
     '<div class="cyc-btns"><label class="btn primary" style="display:inline-flex;align-items:center;cursor:pointer">'+EM('📤')+'서류 올리기<input type="file" id="sfPick" accept="image/*,application/pdf" multiple hidden></label></div></section>'+
     '<section class="card"><h2>'+IC('money')+'예상 정산서</h2><div id="sdStmt"></div></section></div>';
@@ -2924,7 +2938,7 @@ function refreshSettle(){
     if(b)b.textContent=r.shipDate?(m.fp+m.lp).toFixed(2)+'원':'–';
   });
   var perH=function(x){return (r.heads&&r.heads>0)?(x<0?'−':'')+(Math.abs(x/r.heads)<1000?(Math.round(Math.abs(x/r.heads)*100)/100).toFixed(2):fmt(Math.round(Math.abs(x/r.heads))))+'원':'–';};
-  var row=function(l,sm,v,cls,x){return '<tr'+(cls?' class="'+cls+'"':'')+'><td>'+l+(sm?'<small>'+sm+'</small>':'')+'</td><td>'+v+'</td><td>'+(x===undefined?'':perH(x))+'</td></tr>';};
+  var row=function(l,sm,v,cls,x){l=String(l).replace('사육비지원','<wbr>사육비지원').replace('대금(','대금<wbr>(');return '<tr'+(cls?' class="'+cls+'"':'')+'><td>'+l+(sm?'<small>'+sm+'</small>':'')+'</td><td>'+v+'</td><td>'+(x===undefined?'':perH(x))+'</td></tr>';};
   var ecoTxt=fmt(r.heads||0)+'마리 × '+fmt(nz(tm.eco))+'원';
   var etcRows=etc.filter(function(e){return e&&(isNum(e.amt)||e.memo);}).map(function(e){return row('기타 · '+esc(e.memo||'(메모 없음)'),'',won(nz(e.amt)),'',nz(e.amt));}).join('');
   var kp2=function(l,v,sm){return '<div class="kpi"><span>'+(KI[l]||'')+l+'</span><b>'+v+'</b>'+(sm?'<small>'+sm+'</small>':'')+'</div>';};
@@ -2951,7 +2965,7 @@ function refreshSettle(){
     row('예상 정산액','수입 합계 − 지출 합계 · 마리당은 기타 비용 제외',(r.net<0?'−':'')+won(Math.abs(r.net)),'net',r.netNoEtc)+
     (r.W>0?'<tr><td>생체 kg당</td><td>'+(r.net<0?'−':'')+won(Math.abs(r.net/r.W))+'</td><td></td></tr>':'')+
     '</tbody></table></div>'+
-    '<p class="hint">병아리 대금은 서류상 입식 마릿수 기준입니다. 사료 대금은 입고한 사료 전체를 기준으로 하며 남은 사료는 반영하지 않습니다. 예상치이므로 실제 정산서와 다를 수 있습니다.</p>';
+    '<p class="hint">병아리 대금은 서류상 입식 마릿수 기준입니다. 사료 대금은 받은 사료 전체로 계산하고, 남은 사료는 빼지 않습니다. 예상 금액이라 실제 정산서와 다를 수 있습니다.</p>';
   var fl=$('sdFiles');if(fl&&!S.fbusy)fl.innerHTML=filesHTML();
   var ro=!S.canWrite;
   document.querySelectorAll('#sdForm input,#sdForm select,#sdForm button').forEach(function(e){e.disabled=ro;});
@@ -3303,7 +3317,7 @@ function feedSettleHTML(c){
     var x=o[h],b='<tr><td><b style="color:var(--s'+h+')">'+h+'동'+(x&&x.pen?' 사료통':'')+'</b></td>';
     if(!x)return b+'<td colspan="3" class="hint">아직 정산 없음</td></tr>';
     return b+'<td><b>'+(x.g!=null?Math.round(x.g)+'g':'–')+'</b></td><td'+(x.rel!=null&&Math.abs(x.rel)>=0.2?' class="err"':'')+'>'+relTxt(x.rel)+'</td><td>'+fmtN(x.used)+'kg<br><small class="hint">'+md(x.a)+'~'+md(x.b)+'</small></td></tr>';
-  }).join('')+'</tbody></table></div><p class="hint">입력 탭에서 남은 사료를 적은 날마다 정산합니다. \'다른 동 대비\'는 일령 차이를 맞춰 비교한 값입니다. 20% 넘게 다르면 남은 사료나 입고량을 잘못 적지 않았는지 먼저 확인하세요.</p></section>';
+  }).join('')+'</tbody></table></div><p class="hint">입력 탭에 남은 사료를 적은 날까지 실제로 먹은 양입니다.\n\'다른 동 대비\'가 20% 넘게 차이 나면 남은 사료나 입고량을 잘못 적지 않았는지 먼저 확인하세요.</p></section>';
 }
 function fppDaily(c,src,hs,si){
   var pts=[],sum={},est={},init=0;
@@ -3512,8 +3526,8 @@ function chgHTML(k,v,base,tag){
 function metNote(k,g){
   switch(k){
     case 'fcr':return '요구율 = 출하 사료 ÷ 출하 중량(정산 탭에 출하일·중량을 넣은 입식만)';
-    case 'fpp':return '실제 먹은 마리당 사료 = 누적(kg), 괄호는 그날 하루치(g). 분동 전은 칸막이 안 동이 마리당 똑같이 먹은 것으로 나누고, 분동 때 남은 사료는 1동·5동으로 넘김. 남은 사료를 적은 날마다 그날 저녁까지 실제 먹은 양(들어간 양 − 남은 양)에 맞추고, 그 사이 날은 마릿수와 일령에 따라 늘어나게 나눔. 마지막 정산 뒤는 \'예상\'';
-    case 'drate':return '폐사율 = 폐사 ÷ 서류 입식 마릿수(서비스 2% 제외)'+(g.cum?' 누계':' 일별');
+    case 'fpp':return '마리당 사료 = 실제 먹은 양(넣은 사료 − 남은 사료) 누적 kg, 괄호는 그날 하루치 g. 분동 전에는 같은 칸막이 동이 똑같이 먹은 것으로 봄. 마지막으로 남은 사료를 적은 날 뒤는 \'예상\'';
+    case 'drate':return '폐사율 = 폐사 ÷ 서류 입식 마릿수(서비스 2% 제외)'+(g.cum?' 누계':' · 하루');
     case 'fdm':return '급이시간 = 급이기가 돈 시간(여러 동이면 동 평균)';
     case 'wpp':return '마리당 급수(mL) = 하루 급수량 ÷ 그날 아침 마릿수';
     case 'water':return '급수량(L)'+(g.cum?' 누계':' 하루');
@@ -3574,9 +3588,9 @@ function renderGraph(){
     }).join('')+'</div>';
   }
   var loading=cm&&panels.some(function(pn){return pn.ser.some(function(s){return s.loading;});});
-  var cap='<p class="hint">가로축은 일령(입식일이 1일령) · 모든 그래프가 같은 날짜로 줄을 맞춥니다'+(mark!=='none'?' · ○는 '+mname+' 작업한 날':'')+
-    ' · <b>그래프를 누르면 아래에 그날 값과 평소 흐름 대비 변화가 나옵니다</b>'+(loading?' · 다른 입식 기록 불러오는 중…':'')+'</p>'+
-    '<p class="hint" style="margin:0">'+g.mets.map(function(k){return metNote(k,g);}).join(' · ')+'</p>';
+  var cap='<p class="hint">아래 숫자는 일령(입식일이 1일령)'+(mark!=='none'?' · ○ = '+mname+' 작업한 날':'')+
+    ' · <b>그래프를 누르면 그날 값이 아래에 나옵니다</b>'+(loading?' · 다른 입식 기록 불러오는 중…':'')+'</p>'+
+    '<p class="hint" style="margin:0">'+g.mets.map(function(k){return metNote(k,g);}).join('<br>')+'</p>';
   if(cm&&g.mets.indexOf('fcr')>=0){
     var miss=g.sel.map(cycleById).filter(function(x){if(!x)return false;var si=shipOf(x.id);return si!==undefined&&!(si&&si.date&&si.W>0);});
     if(miss.length)cap+='<p class="err">출하 정보가 없어 요구율을 그릴 수 없는 입식: '+miss.map(cycLabel).join(', ')+' (정산 탭에서 출하일·출하 중량 입력)</p>';
@@ -3650,7 +3664,7 @@ function renderGraph(){
       '<button type="button" data-gz="left" aria-label="앞쪽으로"'+(zoomed&&xmin>fx0?'':' disabled')+'>◀</button><button type="button" data-gz="right" aria-label="뒤쪽으로"'+(zoomed&&xmax<fx1?'':' disabled')+'>▶</button>'+
       '<button type="button" class="all" data-gz="all" aria-pressed="'+(!zoomed)+'">전체</button>'+
       (nWk>1?Array.apply(null,Array(nWk)).map(function(_,i){var n=i+1;return '<button type="button" class="wk" data-gz="w'+n+'" aria-pressed="'+(wkSel===String(n))+'">'+n+'주</button>';}).join(''):'')+
-      '<span class="zr">'+(zoomed?'<b>'+Math.max(1,Math.ceil(xmin-0.05))+'~'+Math.floor(xmax+0.05)+'일령</b> 확대해서 보는 중 · ':'')+'그래프를 두 손가락으로 벌리거나 오므려도 됩니다</span></div>';
+      '<span class="zr">'+(zoomed?'<b>'+Math.max(1,Math.ceil(xmin-0.05))+'~'+Math.floor(xmax+0.05)+'일령</b> 확대 중 · ':'')+'두 손가락으로도 확대할 수 있습니다</span></div>';
     var ageList=Object.keys(ages).map(Number).sort(function(a,b){return a-b;});
     body='<div class="gwrap" id="gwrap"><svg class="gsvg" id="gsvg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+g.mets.map(function(k){return MET[k].label;}).join(', ')+' 그래프. 자세한 값은 표 보기에서 확인할 수 있습니다.">'+svg+'</svg></div>'+zctl+
       '<div class="gday" id="gday" aria-live="polite"></div>';
@@ -3690,7 +3704,7 @@ function aiStat(){
   if(!aiPerfOn()){el.textContent='';return;}
   if(!S.settleAll){el.textContent='정산 자료 불러오는 중…';return;}
   var ps=aiParts(),wait=ps.filter(function(x){return !cycSrc(x.id);}).length;
-  el.textContent=!ps.length?'비교할 지난 파트(출하 정산 입력된 것)가 아직 없습니다':wait?'지난 파트 자료 준비 중… ('+(ps.length-wait)+'/'+ps.length+', 처음 한 번만)':'지난 파트 '+ps.length+'개 비교 자료 준비됨';
+  el.textContent=!ps.length?'비교할 지난 파트가 아직 없습니다 (정산 탭에 출하 정보를 넣은 파트만)':wait?'지난 파트 자료 준비 중… ('+(ps.length-wait)+'/'+ps.length+', 처음 한 번만)':'지난 파트 '+ps.length+'개 비교 자료 준비됨';
 }
 function aiPerf(c,src){
   var T=cycTotals(c,src,HOUSES),docT=T.doc||0,sd=S.settleAll&&S.settleAll[c.id],si=sd?shipFrom(sd):null;
@@ -3744,7 +3758,7 @@ function aiCardHTML(){
     (isOwner()?'<label class="ck aiperf"><input type="checkbox" id="aiPerf"'+(S.aiPerf!==false?' checked':'')+'>출하 성적·지난 파트 넣기</label><p class="hint" id="aiStat"></p>':'')+
     '<div class="aibtns">'+AIS.map(function(a){return '<a class="btn aigo" data-ai="'+a.k+'" href="'+a.url+'" target="_blank" rel="noopener"><b>'+a.label+'</b><small>'+a.sub+'</small></a>';}).join('')+'</div>'+
     '<button type="button" class="btn aicopy" data-act="ai-copy">'+EM('📋')+'자료만 복사</button>'+
-    '<p class="hint">AI 이름을 누르면 자료와 질문이 복사되고 그 AI가 열립니다. 입력칸을 길게 눌러 <b>붙여넣기</b> 후 보내세요. 같은 자료를 세 AI에 넣어 답을 비교해 보세요. AI의 원인 설명은 틀릴 수 있으니 살펴볼 것으로만 보세요.</p></section>';
+    '<p class="hint">AI 이름을 누르면 자료와 질문이 복사되고 그 AI가 열립니다. 입력칸을 길게 눌러 <b>붙여넣기</b> 후 보내세요. 같은 자료를 세 AI에 넣어 답을 비교해 보세요. AI가 말한 원인은 틀릴 수 있으니 참고만 하세요.</p></section>';
 }
 function aiCopyText(tx){
   var ok=false;
@@ -3818,7 +3832,7 @@ function aiGo(k){
   toast(ok?(k?'복사했습니다 · 열리는 AI 입력칸에 붙여넣기 하세요':'복사했습니다 · AI 앱에 붙여넣기 하세요'):'복사하지 못했습니다');
   return ok;
 }
-function dayHint(){var b=$('gday');if(b)b.innerHTML='<p class="hint" style="margin:0">'+EM('👆')+'그래프에서 궁금한 날을 누르면, 그날 모든 항목의 값과 평소 흐름보다 얼마나 변했는지가 여기에 한꺼번에 나옵니다.</p>';}
+function dayHint(){var b=$('gday');if(b)b.innerHTML='<p class="hint" style="margin:0">'+EM('👆')+'그래프에서 궁금한 날을 누르세요. 그날 값과 평소보다 얼마나 달라졌는지 여기에 나옵니다.</p>';}
 /* 고른 날(일령 a)의 값을 모든 항목·동(파트)에 대해 한 표로 */
 function dayBoxHTML(a){
   var G=GH,g=S.g;if(!G)return '';
@@ -3849,7 +3863,7 @@ function dayBoxHTML(a){
   return '<div class="gdh"><b>'+a+'일령</b>'+(dateTxt?'<span>'+dot(dateTxt)+'</span>':'')+
     (ev.length?'<span class="ev">'+(g.mark==='hk'?'🌾':'🚜')+' '+mname+': '+esc(ev.map(function(n){return n.split(' · ')[0];}).join(', '))+'</span>':'')+'</div>'+
     '<div class="scroll"><table><thead><tr><th></th>'+head+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+
-    '<p class="hint" style="margin:6px 0 0">아래 작은 글씨 = 평소 흐름(앞 5일 추세로 예상한 값)과 비교 · '+
+    '<p class="hint" style="margin:6px 0 0">작은 글씨 = 평소(앞 5일 흐름으로 예상한 값)와 비교\n'+
     '<span class="cw">▼주황</span>=급이·급수 줄어듦 · <span class="cb">▲빨강</span>=폐사 늘어남 · <span class="cc">▼파랑</span>=온도 내려감 · ≈ 평소 = 거의 같음</p>';
 }
 function showDay(a){
@@ -4020,7 +4034,7 @@ function effCell(k,arr,tag){
 }
 function effSentence(ek,r){
   var lab={fdm:'급이',wpp:'급수',dead:'폐사',tmin:'최저온도'},bits=[],pre=[],rec=false;
-  var sp=function(k,v){var o=effTxt(k,v);return lab[k]+' <span class="'+o.cls+'">'+o.t+'</span>';};
+  var sp=function(k,v){var o=effTxt(k,v);return lab[k]+' <span class="'+o.cls+'">'+(o.sig?o.t:'평소와 비슷')+'</span>';};
   ['fdm','wpp','dead','tmin'].forEach(function(k){
     if((ek==='cold'||ek==='hot')&&k==='tmin')return;if(ek==='sick'&&k==='dead')return;
     var a=r.m[k][1];if(!a.length)return;var v=mean(a);if(Math.abs(v)<EFTH[k])return;bits.push(sp(k,v));
@@ -4043,7 +4057,7 @@ function evListHTML(r,cm){
 function effectHTML(cm){
   var g=S.g,units=effUnits(cm);
   var head='<h2>'+EM('🔍')+'변화 찾기</h2><p class="hint" style="margin:0">'+(cm?'고른 '+g.sel.length+'개 파트 · '+(g.scope==='all'?'전체 동':g.scope+'동'):'이 입식 · 위에서 켜 둔 동')+
-    ' 기준. 아래 일이 있었던 날, 평소 흐름보다 급이·급수·폐사·온도가 얼마나 변했는지 자동으로 모았습니다. 오리가 크면서 매일 느는 양은 빼고(앞뒤 며칠의 흐름으로 예상한 값과 비교) 그 일 때문에 생긴 변화만 봅니다.</p>';
+    ' 기준\n아래 일이 있던 날, 급이·급수·폐사·온도가 평소보다 얼마나 달라졌는지 모았습니다. 오리가 크면서 저절로 느는 양은 뺐습니다.</p>';
   if(!units.length)return head+'<p class="evnone">'+(cm?'비교할 파트 기록을 불러오는 중이거나 고른 파트가 없습니다.':'켜 둔 동이 없습니다.')+'</p>';
   var R=effCalc(units),hasSmart=units.some(function(u){return Object.keys(u.by).some(function(d){var r=u.by[d];return r.fdm!=null||r.wpp!=null;});});
   var none=[],cards=EVT.map(function(e){
@@ -4061,9 +4075,9 @@ function effectHTML(cm){
         '</tbody></table></div></details>':'')+'</div>';
   }).join('');
   return head+(hasSmart?'':'<p class="hint" style="margin:6px 0 0">'+EM('💧')+'급이시간·급수는 스마트팜 자료가 들어오면 함께 계산됩니다. 지금은 폐사·온도만 비교합니다.</p>')+
-    '<div class="evwrap" style="margin-top:8px">'+(cards||'<p class="evnone">아직 비교할 만한 날이 없습니다. 기록이 며칠 더 쌓이면 나타납니다.</p>')+'</div>'+
+    '<div class="evwrap" style="margin-top:8px">'+(cards||'<p class="evnone">아직 비교할 날이 없습니다. 기록이 며칠 더 쌓이면 나옵니다.</p>')+'</div>'+
     (none.length&&cards?'<p class="evnone">아직 없는 경우: '+none.join(' · ')+'</p>':'')+
-    '<p class="hint">급이·급수는 % 변화, 폐사는 하루 마릿수 차이, 온도는 ℃ 차이입니다. 갑자기 추워짐·더워짐·폐사 증가는 그 2~4일 전 평균과 비교해 찾습니다. 변화가 작으면(급이·급수 5% 미만, 폐사·온도 1 미만) ≈로 표시합니다. 같은 일이 며칠 이어지면 첫날만 셉니다.</p>';
+    '<p class="hint">≈ = 평소와 비슷함 (급이·급수 5% 미만, 폐사 1수 미만, 온도 1℃ 미만)\n갑자기 추워짐·더워짐·폐사 늘어남은 2~4일 전 평균과 비교해 찾습니다. 같은 일이 며칠 이어지면 첫날만 셉니다.</p>';
 }
 
 /* ---------- 엑셀로 받기: 입식·내용·동을 골라서 선택한 것만 ---------- */
@@ -4236,7 +4250,7 @@ function bind(){
       if(act==='mvr-ok'){mvrApply(Number(a.dataset.p));return;}
       if(act==='mv-tog'){var mh=Number(a.dataset.h),mo=mvDates()[mh];
         if(mo&&mo!==S.date){toast(mh+'동은 '+dot(mo)+'에 분동했습니다. 고치려면 그 날짜에서 누르세요');return;}
-        var bd=dayDoc(S.cid,S.date,PEN[mh])||{};if(mo&&bd.mvr&&Number(bd.mvr[mh])){toast('남은 사료 반영을 먼저 지우세요(칸을 비우고 반영)');return;}
+        var bd=dayDoc(S.cid,S.date,PEN[mh])||{};if(mo&&bd.mvr&&Number(bd.mvr[mh])){toast('먼저 남은 사료 칸을 비우고 \'반영\'을 누르세요');return;}
         saveDayField(mh,'mv',!mo);if(!mo)toast(mh+'동 분동 기록');return;}
       if(act==='td-add'){addTodo(a.dataset.side);return;}
       if(act==='sr-go'){S.date=a.dataset.d;render();window.scrollTo(0,0);return;}
@@ -4388,7 +4402,7 @@ function bind(){
     }
     if(t.classList.contains('kin')){
       var rk=t.value.trim().replace(/,/g,'');var kv=rk===''?null:Number(rk);
-      if(kv!==null&&(!isFinite(kv)||kv<0)){toast('kg를 숫자로 입력하세요');return;}
+      if(kv!==null&&(!isFinite(kv)||kv<0)){toast('kg은 숫자로 입력하세요');return;}
       saveDayField(Number(t.dataset.h),'hkg',kv);return;
     }
     if(t.classList.contains('hin')){

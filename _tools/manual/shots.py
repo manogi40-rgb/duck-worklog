@@ -63,6 +63,7 @@ async def main(only=None):
         await pg.fill('#mdIn',''); await pg.uncheck('.mdh[value="2"]'); await pg.uncheck('.mdh[value="3"]')
         # 분동 날
         await pg.fill('#dateIn','2026-11-26'); await pg.dispatch_event('#dateIn','change'); await pg.wait_for_timeout(800)
+        await pg.fill('.mvrin[data-p="1"]','1000'); await pg.click('[data-act="mvr-ok"][data-p="1"]'); await pg.wait_for_timeout(800)
         await clip(pg,'25_mvbar',['#mvbar'])
         await pg.fill('#dateIn','2026-11-14'); await pg.dispatch_event('#dateIn','change'); await pg.wait_for_timeout(800)
         await clip(pg,'26_penfeed',['#fcard'])
