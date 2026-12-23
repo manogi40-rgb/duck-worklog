@@ -693,7 +693,7 @@ function ageOf(c,d){return dayNum(d)-dayNum(c.stockDate)+1;}
 window.__wlBadge=function(){lastBadge=null;updateBadge();if(S.tab==='home')fillList();renderHeader();};
 var S={db:null,user:null,uid:null,canWrite:true,cycles:[],ready:false,cid:null,date:todayStr(),tab:'home',editId:null,delId:null,restore:null,dl:null,settings:null,imp:null,stale:false,cyclesDef:false,sync:{e:true,d:true},g:{ship:{},shipPending:{},mode:'house',metric:'temp',win:'all',cum:false,off:{},table:false,scope:'all',sel:[],color:{},cache:{},pending:{},selInit:false,mets:['drate','temp'],mark:'rot',preset:'base'},
   entries:new Map(),days:new Map(),filter:'all',unsubs:[],inKey:null,avgKey:null,status:'저장소 연결 중…',step:'start',dbg:{}};
-var VER='v61';
+var VER='v62';
 function dbgTxt(){var d=S.dbg,k,o=[VER];for(k in d)o.push(k+':'+d[k]);return o.join(' · ');}
 
 function cyc(){for(var i=0;i<S.cycles.length;i++){if(S.cycles[i].id===S.cid)return S.cycles[i];}return null;}
@@ -1363,7 +1363,7 @@ function feedCardHTML(){
   }).join('');
   return '<section class="card feedcard" id="fcard"><h2>'+IC('feed')+'사료 입고 계산</h2>'+
     '<div class="fpen" id="fpen" hidden></div>'+'<label class="wfield"><div>입고량<span>kg</span></div><input id="fqIn" type="text" inputmode="decimal" autocomplete="off" placeholder="오늘 입고 kg"></label>'+
-    '<button type="button" class="btn fremb" data-act="frem-open" aria-expanded="false">'+EM('📏')+'남은 사료만 적기</button>'+
+    '<button type="button" class="btn fremb" data-act="frem-open" aria-expanded="false" hidden>'+EM('📏')+'남은 사료만 적기</button>'+
     '<div id="fdet" hidden><div class="ftrow ftmain" role="radiogroup" aria-label="사료 종류">'+EM('🍽️')+'<b>종류</b>'+FT.map(function(f){
       return '<label class="ck"><input type="radio" name="fts" value="'+f.k+'">'+f.label+'</label>';}).join('')+'</div>'+
     '<div class="scroll"><table class="tbl fdt"><thead><tr><th>동</th><th>배분</th><th>사육수</th><th>남은 사료(kg)</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+'<div id="fset" class="fset" aria-live="polite"></div><p class="hint">오늘 넣기 전에 사료통에 남아 있던 양입니다. <b>다 먹었으면 0</b>, 모르면 빈칸. 배분에서 뺀 동도 적어 두면 정산됩니다.</p><p class="hint" id="fpenNote" hidden></p>'+
@@ -1461,13 +1461,36 @@ function remPreview(){
     return b+(x.b-x.a+1)+'일 동안 <b>'+fmtN(x.used)+'kg</b> · 하루 마리당 <b>'+(x.g!=null?Math.round(x.g):'–')+'g</b>'+(x.rel!=null&&Math.abs(x.rel)>=0.2?' <span class="err">다른 동보다 '+relTxt(x.rel)+' · 다시 확인</span>':'')+'</div>';
   }).join('');
 }
+/* '남은 사료만 적기' 단추: 평소엔 숨기고 필요한 날만 보인다(폰에 있는 기록으로만 판단)
+   ① 지난 입고 날인데 받은 동의 남은 사료가 빈칸 ② 남은 사료를 이미 적은 날(고치기) ③ 출하 무렵(35일령부터) */
+var FREM_AGE=35;
+function fremMiss(){
+  var MVD=mvDates(),D=S.date,got={},before={};
+  S.entries.forEach(function(e){
+    if(!e||e.t!=='feed'||e.c!==S.cid||!e.d||!(Number(e.q)>0)||e.d>D)return;
+    var h=e.pen||e.h;if(e.d<D){before[h]=1;return;}
+    if(h!==PEN[h]&&!(MVD[h]&&MVD[h]<D))return;/* 분동 전에 미리 받아 둔 사료 */
+    got[h]=1;
+  });
+  return HOUSES.filter(function(h){
+    if(!got[h]||!before[h]||remSaved(h)!=null)return false;
+    var m=(dayDoc(S.cid,D,h)||{}).mvr;return !(m&&isNum(m.kg));
+  });
+}
+function fremBtn(){
+  var fb=document.querySelector('.fremb'),fq=$('fqIn'),c=cyc();if(!fb||!fq||!c)return;
+  var has=(Number((fq.value||'').replace(/,/g,''))||0)>0,miss=S.date<todayStr()?fremMiss():[],sv=HOUSES.some(function(h){return remSaved(h)!=null;});
+  fb.hidden=has||!(S.fremOpen||miss.length||sv||ageOf(c,S.date)>=FREM_AGE);
+  var t=EM('📏')+(miss.length?'남은 사료 적기 ('+miss.join('·')+'동 빈칸)':sv?'남은 사료 고치기':'남은 사료만 적기');
+  if(fb.dataset.t!==t){fb.dataset.t=t;fb.innerHTML=t;}
+}
 function feedRecalc(){
   var fq=$('fqIn');if(!fq)return;
   var has=(Number((fq.value||'').replace(/,/g,''))||0)>0;
   fexSync();fpenRender();var fx=fexGet(),pn=fpenCur();
   if(pn){fx={};HOUSES.forEach(function(h){if(PENS[pn].indexOf(h)<0||!inPen(h,S.date))fx[h]=true;});}
   var ro=!has&&!!S.fremOpen,fb=document.querySelector('.fremb');
-  if(fb){fb.hidden=has;fb.setAttribute('aria-expanded',String(ro));}
+  if(fb)fb.setAttribute('aria-expanded',String(ro));fremBtn();
   document.querySelector('#fdet .ftmain').hidden=!has;$('fsum').hidden=!has;$('fhow').hidden=!has;$('fremOk').hidden=!ro;
   var ft0=document.querySelector('#fcard .fdt');if(ft0)ft0.classList.toggle('ro',ro);
   if(has||ro){remFill();clearTimeout(S.remT);S.remT=setTimeout(remPreview,250);}
@@ -1580,7 +1603,7 @@ function refreshInput(){
     ''+cnt;
   var di=$('dateIn');if(di&&document.activeElement!==di&&di.value!==S.date)di.value=S.date;
   var dt=$('dateTxt');if(dt)dt.textContent=shortDate(S.date);
-  renderMvBar(c,MVD);fexSync();fpenRender();renderEnv();
+  renderMvBar(c,MVD);fexSync();fpenRender();fremBtn();renderEnv();
 }
 /* 분동 날 사료통 정산.
    들어간 사료(T) = 분동 전까지 사료통 동(1동·5동) 사료통에 넣은 사료 전체. 사료통 동 기록 + 사료통 버튼으로 나눠 적힌 몫(pen 표시).
