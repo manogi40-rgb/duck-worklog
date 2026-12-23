@@ -693,7 +693,7 @@ function ageOf(c,d){return dayNum(d)-dayNum(c.stockDate)+1;}
 window.__wlBadge=function(){lastBadge=null;updateBadge();if(S.tab==='home')fillList();renderHeader();};
 var S={db:null,user:null,uid:null,canWrite:true,cycles:[],ready:false,cid:null,date:todayStr(),tab:'home',editId:null,delId:null,restore:null,dl:null,settings:null,imp:null,stale:false,cyclesDef:false,sync:{e:true,d:true},g:{ship:{},shipPending:{},mode:'house',metric:'temp',win:'all',cum:false,off:{},table:false,scope:'all',sel:[],color:{},cache:{},pending:{},selInit:false,mets:['drate','temp'],mark:'rot',preset:'base'},
   entries:new Map(),days:new Map(),filter:'all',unsubs:[],inKey:null,avgKey:null,status:'저장소 연결 중…',step:'start',dbg:{}};
-var VER='v60';
+var VER='v61';
 function dbgTxt(){var d=S.dbg,k,o=[VER];for(k in d)o.push(k+':'+d[k]);return o.join(' · ');}
 
 function cyc(){for(var i=0;i<S.cycles.length;i++){if(S.cycles[i].id===S.cid)return S.cycles[i];}return null;}
@@ -1792,11 +1792,15 @@ function renderAvg(){
   var T={tmax:[],tmin:[],hmax:[],hmin:[]};
   var WT=workTally(HOUSES);
   var SRC=cycSrc(c.id),HM=headsMap(c,SRC.entries),SA=smartAvg(dayRows(c,SRC,HOUSES,HM));
+  /* 먹은 사료: 통계 '마리당 사료'와 같은 계산(폰에 있는 기록만 사용, 서버 읽기 없음) */
+  var FP=feedPrep(c,SRC,shipOf(c.id)),eatAll=0,eatOk=false,eatOf=function(h){var o=FP[h]||{},k=Object.keys(o),v=0;k.forEach(function(d){v+=o[d].kg;});return k.length?v:null;};
+  var eatTd=function(got,e,n){return '<td>'+(e==null||!(n>0)?'–':(e/n).toFixed(2))+'</td><td>'+(e==null?'–':fmtN(Math.max(0,Math.round(got-e))))+'</td>';};
   var hrows=HOUSES.map(function(h){
+    var eat=eatOf(h);if(eat!=null){eatAll+=eat;eatOk=true;}
     var init=headsOf(c,h),t=A.tot[h],now=init-t.cull-t.dead,sa=smartAvg(dayRows(c,SRC,[h],HM));
     initAll+=init;cull+=t.cull;dead+=t.dead;feed+=t.feed;
     var fpp=now>0?t.feed/now:null,fcr=(w>0&&now>0)?t.feed/(now*w):null;
-    return '<tr><td>'+h+'동</td><td>'+fmt(now)+'</td><td>'+fmtN(t.cull)+'</td><td>'+fmtN(t.dead)+'</td><td><b>'+fmtN(t.cull+t.dead)+'</b></td><td><b>'+pct2(t.cull+t.dead,docOf(c,[h]))+'</b></td><td>'+fmtN(t.feed)+'</td><td>'+(fpp==null?'–':fpp.toFixed(2))+'</td><td>'+(fcr==null?'–':fcr.toFixed(2))+'</td><td>'+watTxt(sa.wat)+'</td><td>'+wppTxt(sa.wpp)+'</td><td>'+fmtMin(sa.fdm)+'</td><td>'+((WT.by[h]||{rot:0}).rot)+'회</td><td>'+((WT.by[h]||{hk:0}).hk)+'회 · '+fmtN((WT.by[h]||{kg:0}).kg)+'kg</td></tr>';
+    return '<tr><td>'+h+'동</td><td>'+fmt(now)+'</td><td>'+fmtN(t.cull)+'</td><td>'+fmtN(t.dead)+'</td><td><b>'+fmtN(t.cull+t.dead)+'</b></td><td><b>'+pct2(t.cull+t.dead,docOf(c,[h]))+'</b></td><td>'+fmtN(t.feed)+'</td><td>'+(fpp==null?'–':fpp.toFixed(2))+'</td>'+eatTd(t.feed,eat,now)+'<td>'+(fcr==null?'–':fcr.toFixed(2))+'</td><td>'+watTxt(sa.wat)+'</td><td>'+wppTxt(sa.wpp)+'</td><td>'+fmtMin(sa.fdm)+'</td><td>'+((WT.by[h]||{rot:0}).rot)+'회</td><td>'+((WT.by[h]||{hk:0}).hk)+'회 · '+fmtN((WT.by[h]||{kg:0}).kg)+'kg</td></tr>';
   }).join('');
   var O={tmax:[],tmin:[],hmax:[],hmin:[]};
   S.days.forEach(function(dd){var tg=dd.h===0?O:T;ALLF.forEach(function(f){var v=thv(dd,f.f);if(isNum(v))tg[f.f].push(v);});});
@@ -1834,11 +1838,11 @@ function renderAvg(){
       }
     }
   }
-  $('houseTbl').innerHTML='<table class="tbl"><thead><tr><th>'+IC('barn')+'동</th><th>'+IC('duck')+'현재 수</th><th>'+IC('cull')+'도태</th><th>'+IC('dead')+'폐사</th><th>'+IC('cull')+'합산</th><th>'+IC('cull')+IC('dead')+'합산율</th><th>'+IC('feed')+'사료(kg)</th><th>'+IC('cart')+'마리당(kg)</th><th>'+IC('stats')+'요구율</th><th>'+EM('💧')+'급수<br><small>하루 평균 L</small></th><th>'+EM('💧')+'마리당<br><small>하루 mL</small></th><th>'+EM('⏱️')+'급이시간<br><small>하루 평균</small></th><th>'+IC('tractor')+'로터리</th><th>'+IC('husk')+'왕겨</th></tr></thead><tbody>'+hrows+
-    '</tbody><tfoot><tr><td>전체</td><td>'+fmt(now)+'</td><td>'+fmtN(cull)+'</td><td>'+fmtN(dead)+'</td><td><b>'+fmtN(cull+dead)+'</b></td><td><b>'+pct2(cull+dead,docOf(c,HOUSES))+'</b></td><td>'+fmtN(feed)+'</td><td>'+(fpp==null?'–':fpp.toFixed(2))+'</td><td>'+(fcr==null?'–':fcr.toFixed(2))+'</td><td>'+watTxt(SA.wat)+'</td><td>'+wppTxt(SA.wpp)+'</td><td>'+fmtMin(SA.fdm)+'</td><td>'+WT.rot+'회</td><td>'+WT.hk+'회 · '+fmtN(WT.kg)+'kg</td></tr></tfoot></table>';
+  $('houseTbl').innerHTML='<table class="tbl"><thead><tr><th>'+IC('barn')+'동</th><th>'+IC('duck')+'현재 수</th><th>'+IC('cull')+'도태</th><th>'+IC('dead')+'폐사</th><th>'+IC('cull')+'합산</th><th>'+IC('cull')+IC('dead')+'합산율</th><th>'+IC('feed')+'받은 사료<br><small>kg</small></th><th>'+IC('cart')+'받은 사료<br><small>마리당 kg</small></th><th>'+IC('cart')+'먹은 사료<br><small>마리당 kg</small></th><th>'+IC('feed')+'통에 남은 양<br><small>kg</small></th><th>'+IC('stats')+'요구율</th><th>'+EM('💧')+'급수<br><small>하루 평균 L</small></th><th>'+EM('💧')+'마리당<br><small>하루 mL</small></th><th>'+EM('⏱️')+'급이시간<br><small>하루 평균</small></th><th>'+IC('tractor')+'로터리</th><th>'+IC('husk')+'왕겨</th></tr></thead><tbody>'+hrows+
+    '</tbody><tfoot><tr><td>전체</td><td>'+fmt(now)+'</td><td>'+fmtN(cull)+'</td><td>'+fmtN(dead)+'</td><td><b>'+fmtN(cull+dead)+'</b></td><td><b>'+pct2(cull+dead,docOf(c,HOUSES))+'</b></td><td>'+fmtN(feed)+'</td><td>'+(fpp==null?'–':fpp.toFixed(2))+'</td>'+eatTd(feed,eatOk?eatAll:null,now)+'<td>'+(fcr==null?'–':fcr.toFixed(2))+'</td><td>'+watTxt(SA.wat)+'</td><td>'+wppTxt(SA.wpp)+'</td><td>'+fmtMin(SA.fdm)+'</td><td>'+WT.rot+'회</td><td>'+WT.hk+'회 · '+fmtN(WT.kg)+'kg</td></tr></tfoot></table>';
   $('segW').innerHTML=segHTML();
   $('weekTbl').innerHTML=weekHTML(c,A);
-  var hn=$('houseTbl');if(hn&&!$('drNote'))hn.insertAdjacentHTML('afterend','<p class="hint" id="drNote">합산율 = 도태+폐사 누계 ÷ 서류 입식 마릿수(서비스 2% 제외)</p>');
+  var hn=$('houseTbl');if(hn&&!$('drNote'))hn.insertAdjacentHTML('afterend','<p class="hint" id="drNote">합산율 = 도태+폐사 누계 ÷ 서류 입식 마릿수(서비스 2% 제외)<br>먹은 사료 = 받은 사료 − 통에 남은 양. 통계의 마리당 사료 누적과 같은 값입니다. 남은 사료를 적은 날 뒤로는 예상치입니다.</p>');
 }
 function weekHTML(c,A){
   var hs=selHouses();
@@ -3178,7 +3182,8 @@ function feedSeries(c,q,rem,hf,endShip,info){
       var ld=fd.filter(function(d){return q[d]>0&&dayNum(d)>L.t&&dayNum(d)<=end;}).pop();
       if(ld){var lt=dayNum(ld),lw=W[lt-a0]-W[L.t-a0];if(lw>0)k=Math.max(0,into(lt)-L.y)/lw;}
     }
-    if(k!=null)for(var e=L.t;e<=end;e++)out[isoDay(e)]={kg:k*(W[e+1-a0]-W[e-a0]),est:true};
+    /* 예상은 그날까지 받은 사료보다 많이 먹은 것으로 나올 수 없다 */
+    if(k!=null)for(var e=L.t,cy=L.y;e<=end;e++){var kq=Math.max(0,Math.min(k*(W[e+1-a0]-W[e-a0]),into(e+1)-cy));cy+=kq;out[isoDay(e)]={kg:kq,est:true};}
   }
   return out;
 }
@@ -3237,6 +3242,19 @@ function feedPrep(c,src,si){
         Object.keys(me).forEach(function(d){if(d>=MVD[h])o[d]=me[d];});
       }
     });
+    /* 장부 맞춤: 분동 때 사료통 남은 양을 안 적었으면 칸막이 때 먹은 몫이 동 기록과 어긋난다.
+       분동 뒤 첫 정산일까지의 하루치를 같은 비율로 맞춰, 동마다 먹은 누계 = 그 동에 기록된 받은 양 − 남은 양 이 되게 한다 */
+    if(mem.every(function(h){return MVD[h]||!(headsOf(c,h)>0);})){
+      var lastM=0;mem.forEach(function(h){if(MVD[h])lastM=Math.max(lastM,dayNum(MVD[h]));});
+      PENS[p].forEach(function(h){
+        var x=I[h],g=x&&x.segs.filter(function(v){return h!==p||v.b+1>=lastM;})[0];if(!g)return;
+        var B=g.b+1,rv=(h===p?pr:remOf(h,MVD[h]))[isoDay(B)],led=0,act=0,o=R[h];
+        (feeds[h]||[]).forEach(function(e){if(dayNum(e.d)<B)led+=Number(e.q)||0;});led-=isNum(rv)?rv:0;
+        var ds=Object.keys(o).filter(function(d){return dayNum(d)<B;});ds.forEach(function(d){act+=o[d].kg;});
+        if(!(led>0&&act>0)||Math.abs(led-act)<0.5)return;
+        ds.forEach(function(d){o[d]={kg:o[d].kg*led/act,est:o[d].est};});
+      });
+    }
   });
   src._fp=R;src._fpK=key;src._fpE=src.entries;src._fpD=src.days;
   return R;

@@ -6,10 +6,17 @@ def alloc(total):
 def ds(d): return d.isoformat()
 store={'cycles':{},'entries':{},'days':{},'settle':{},'todos':{},'settings':{},'usage':{},'backups':{},'sfiles':{}}
 eid=[0]
-def ent(c,d,h,t,q,ft=None):
+def ent(c,d,h,t,q,ft=None,pen=0):
     eid[0]+=1; e={'c':c,'d':ds(d),'h':h,'t':t,'q':q,'by':'u1','at':0}
     if ft: e['ft']=ft
+    if pen: e['pen']=pen
     store['entries']['e%d'%eid[0]]=e
+# 사료통(1동·5동)으로 받은 사료는 앱처럼 칸막이 안 동끼리 마릿수대로 나눠 적는다
+def penfeed(c,d,heads,p,q,ft):
+    m=[1,2,3] if p==1 else [5,4]; s=sum(heads[str(h)] for h in m); left=q
+    for h in m[1:]:
+        v=round(q*heads[str(h)]/s); left-=v; ent(c,d,h,'feed',v,ft,p)
+    ent(c,d,p,'feed',left,ft)
 WX=['clear','partly','cloudy','clear','rain','clear','partly','snow']
 def make_cycle(stock, total, end_day, split_day, shipped=None, base_t=0.0):
     cid=stock.strftime('%Y%m%d')+'_%d'%total
@@ -18,7 +25,7 @@ def make_cycle(stock, total, end_day, split_day, shipped=None, base_t=0.0):
         'note':'○○부화장 · 체리밸리','serviceRate':0.02,'expectedWeight':None,'createdAt':0}
     if shipped: store['cycles'][cid]['shipDate']=ds(shipped)
     # 크럼블: 입식 이틀 전 1동·5동 사료통
-    ent(cid,stock-dt.timedelta(days=2),1,'feed',2500,'crumble'); ent(cid,stock-dt.timedelta(days=2),5,'feed',1200,'crumble')
+    penfeed(cid,stock-dt.timedelta(days=2),heads,1,2500,'crumble'); penfeed(cid,stock-dt.timedelta(days=2),heads,5,1200,'crumble')
     for day in range(1,end_day+1):
         d=stock+dt.timedelta(days=day-1)
         houses=[1,5] if day<split_day else [1,2,3,4,5]
@@ -44,7 +51,7 @@ def make_cycle(stock, total, end_day, split_day, shipped=None, base_t=0.0):
             if day==split_day+7: dd['hk']=True; dd['hkg']=300
             store['days']['%s_%s_%d'%(cid,ds(d),h)]=dd
         if day in (split_day-6,):
-            ent(cid,d,1,'feed',4000,'early'); ent(cid,d,5,'feed',2000,'early')
+            penfeed(cid,d,heads,1,4000,'early'); penfeed(cid,d,heads,5,2000,'early')
         if day==split_day:
             for h,q in ((2,2500),(3,2500),(4,3000)): ent(cid,d,h,'feed',q,'early')
         for k in range(1,6):
